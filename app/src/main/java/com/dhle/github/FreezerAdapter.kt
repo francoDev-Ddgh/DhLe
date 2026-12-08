@@ -1,0 +1,67 @@
+package com.dhle.github
+
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
+import android.view.LayoutInflater
+import android.view.ViewGroup
+import androidx.core.content.ContextCompat
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.ListAdapter
+import androidx.recyclerview.widget.RecyclerView
+import com.dhle.github.databinding.ItemFreezerAppBinding
+
+/** Fila del Freezer: la app y si está congelada. */
+data class FreezerRow(val app: AppEntry, val frozen: Boolean)
+
+class FreezerAdapter : ListAdapter<FreezerRow, FreezerAdapter.ViewHolder>(Diff) {
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
+        val binding = ItemFreezerAppBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+        return ViewHolder(binding)
+    }
+
+    override fun onBindViewHolder(holder: ViewHolder, position: Int) {
+        holder.bind(getItem(position))
+    }
+
+    class ViewHolder(private val binding: ItemFreezerAppBinding) :
+        RecyclerView.ViewHolder(binding.root) {
+
+        fun bind(row: FreezerRow) {
+            val context = binding.root.context
+            binding.appIcon.setImageDrawable(row.app.icon)
+            renderIcon(row.frozen)
+            binding.appLabel.text = row.app.label
+            binding.appPackage.text = row.app.packageName
+            binding.appStatus.text = context.getString(
+                if (row.frozen) R.string.status_stopped else R.string.status_running
+            )
+            binding.appStatus.setTextColor(
+                ContextCompat.getColor(
+                    context,
+                    if (row.frozen) R.color.status_stopped else R.color.status_running
+                )
+            )
+        }
+
+        /** Congelada: ícono en escala de grises y atenuado. */
+        private fun renderIcon(frozen: Boolean) {
+            if (frozen) {
+                val gray = ColorMatrix().apply { setSaturation(0f) }
+                binding.appIcon.colorFilter = ColorMatrixColorFilter(gray)
+                binding.appIcon.alpha = 0.6f
+            } else {
+                binding.appIcon.clearColorFilter()
+                binding.appIcon.alpha = 1f
+            }
+        }
+    }
+
+    private object Diff : DiffUtil.ItemCallback<FreezerRow>() {
+        override fun areItemsTheSame(oldItem: FreezerRow, newItem: FreezerRow): Boolean =
+            oldItem.app.packageName == newItem.app.packageName
+
+        override fun areContentsTheSame(oldItem: FreezerRow, newItem: FreezerRow): Boolean =
+            oldItem == newItem
+    }
+}

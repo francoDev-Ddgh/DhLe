@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.View
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -14,6 +15,8 @@ import com.dhle.github.databinding.ActivityMainBinding
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private var permissionRequestedThisSession = false
+
+    val freezerViewModel: FreezerViewModel by viewModels()
 
     // Historial de pestañas visitadas, para que "Atrás" vuelva a la anterior.
     private val history = ArrayDeque<Int>().apply { addLast(0) }
@@ -106,8 +109,14 @@ class MainActivity : AppCompatActivity() {
         })
     }
 
-    /** Abre la pestaña de Apps; la usa el botón "Seleccionar apps" del Freezer. */
-    fun openAppsTab() = navigateTo(1)
+    /** Abre la pestaña de Apps en modo selección (botón del Freezer). */
+    fun openAppsTabForSelection() {
+        freezerViewModel.selecting = true
+        navigateTo(1)
+    }
+
+    /** Vuelve al Freezer (Aceptar o cancelar la selección de apps). */
+    fun backToFreezer() = navigateTo(0)
 
     private fun navigateTo(position: Int) {
         if (binding.viewPager.currentItem != position) {
