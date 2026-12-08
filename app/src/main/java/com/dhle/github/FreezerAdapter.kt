@@ -2,6 +2,7 @@ package com.dhle.github
 
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
+import android.graphics.drawable.Drawable
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
@@ -29,8 +30,7 @@ class FreezerAdapter : ListAdapter<FreezerRow, FreezerAdapter.ViewHolder>(Diff) 
 
         fun bind(row: FreezerRow) {
             val context = binding.root.context
-            binding.appIcon.setImageDrawable(row.app.icon)
-            renderIcon(row.frozen)
+            renderIcon(row.app.icon, row.frozen)
             binding.appLabel.text = row.app.label
             binding.appPackage.text = row.app.packageName
             binding.appStatus.text = context.getString(
@@ -44,14 +44,23 @@ class FreezerAdapter : ListAdapter<FreezerRow, FreezerAdapter.ViewHolder>(Diff) 
             )
         }
 
-        /** Congelada: ícono en escala de grises y atenuado. */
-        private fun renderIcon(frozen: Boolean) {
-            if (frozen) {
-                val gray = ColorMatrix().apply { setSaturation(0f) }
-                binding.appIcon.colorFilter = ColorMatrixColorFilter(gray)
+        /**
+         * Congelada: ícono en escala de grises y atenuado.
+         *
+         * El Drawable de [AppEntry] se comparte entre listas, así que el gris se
+         * aplica sobre una copia aislada: mutar el original dejaba el color
+         * "a medias" al descongelar.
+         */
+        private fun renderIcon(icon: Drawable?, frozen: Boolean) {
+            if (frozen && icon != null) {
+                val gray = icon.constantState?.newDrawable()?.mutate() ?: icon.mutate()
+                gray.setColorFilter(
+                    ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0f) })
+                )
+                binding.appIcon.setImageDrawable(gray)
                 binding.appIcon.alpha = 0.6f
             } else {
-                binding.appIcon.clearColorFilter()
+                binding.appIcon.setImageDrawable(icon)
                 binding.appIcon.alpha = 1f
             }
         }
