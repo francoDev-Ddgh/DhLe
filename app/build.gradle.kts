@@ -50,6 +50,7 @@ dependencies {
     implementation(libs.androidx.constraintlayout)
     implementation(libs.androidx.activity.ktx)
     implementation(libs.androidx.viewpager2)
+    implementation(libs.androidx.recyclerview)
 
     // API oficial para hablar con el servidor Dhizuku (Device Owner).
     implementation(libs.dhizuku.api)
