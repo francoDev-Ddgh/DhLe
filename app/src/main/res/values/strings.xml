@@ -1,8 +1,14 @@
 <resources>
     <string name="app_name">DhLe</string>
-    <string name="hello_world">Hello World!</string>
-    <string name="dhizuku_checking">Consultando Dhizuku…</string>
-    <string name="dhizuku_ready">Dhizuku conectado y con permiso.</string>
+
+    <string name="freezer">Freezer</string>
+    <string name="apps">Apps</string>
+    <string name="settings">Settings</string>
+
+    <string name="freezer_placeholder">Congelá apps con Dhizuku (próximamente).</string>
+    <string name="apps_placeholder">Lista de aplicaciones (próximamente).</string>
+    <string name="settings_placeholder">Ajustes de DhLe (próximamente).</string>
+
     <string name="error_not_installed_title">Dhizuku no está instalado</string>
     <string name="error_not_installed_message">Instalá Dhizuku para poder usar sus permisos de Device Owner.</string>
     <string name="error_not_active_title">Dhizuku no está activo</string>
