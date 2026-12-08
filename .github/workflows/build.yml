@@ -1,0 +1,40 @@
+name: Android Build
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      # El runner ubuntu-latest ya trae Android SDK (ANDROID_HOME), cmdline-tools,
+      # platform android-36 y build-tools 36.0.0. No se instala el paquete "tools":
+      # ya no existe; su reemplazo es cmdline-tools.
+      - name: Build unsigned release with R8
+        run: ./gradlew assembleRelease --stacktrace
+
+      - name: Upload unsigned APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: DhLe-release-unsigned
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error

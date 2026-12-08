@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">DhLe</string>
+    <string name="hello_world">Hello World!</string>
+    <string name="dhizuku_checking">Consultando Dhizuku…</string>
+    <string name="dhizuku_ready">Dhizuku conectado y con permiso.</string>
+    <string name="error_not_installed_title">Dhizuku no está instalado</string>
+    <string name="error_not_installed_message">Instalá Dhizuku para poder usar sus permisos de Device Owner.</string>
+    <string name="error_not_active_title">Dhizuku no está activo</string>
+    <string name="error_not_active_message">Dhizuku está instalado pero no está activado como Device Owner. Abrilo para activarlo y volvé a intentar.</string>
+    <string name="error_permission_title">Permiso no concedido</string>
+    <string name="error_permission_message">Dhizuku está activo, pero esta app no tiene permiso. Aceptá la solicitud en la pantalla de confirmación de Dhizuku.</string>
+    <string name="open_dhizuku">Abrir Dhizuku</string>
+    <string name="request_permission">Solicitar permiso</string>
+    <string name="retry">Reintentar</string>
+</resources>
