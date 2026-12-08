@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import com.rosan.dhizuku.api.Dhizuku
+import com.rosan.dhizuku.api.DhizukuRequestPermissionListener
 
 /** Estado de la conexión con Dhizuku. */
 enum class DhizukuStatus {
@@ -53,10 +54,12 @@ object DhizukuDetector {
      * Pide permiso a Dhizuku. Esto "despierta" su pantalla de confirmación.
      */
     fun requestPermission(onResult: (granted: Boolean) -> Unit) {
-        runCatching {
-            Dhizuku.requestPermission { grantResult ->
+        val listener = object : DhizukuRequestPermissionListener {
+            override fun onRequestPermission(grantResult: Int) {
                 onResult(grantResult == PackageManager.PERMISSION_GRANTED)
             }
-        }.onFailure { onResult(false) }
+        }
+        runCatching { Dhizuku.requestPermission(listener) }
+            .onFailure { onResult(false) }
     }
 }
