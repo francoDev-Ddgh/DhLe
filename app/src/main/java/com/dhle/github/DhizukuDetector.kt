@@ -54,7 +54,7 @@ object DhizukuDetector {
      * Pide permiso a Dhizuku. Esto "despierta" su pantalla de confirmación.
      */
     fun requestPermission(onResult: (granted: Boolean) -> Unit) {
-        val listener = object : DhizukuRequestPermissionListener {
+        val listener = object : DhizukuRequestPermissionListener() {
             override fun onRequestPermission(grantResult: Int) {
                 onResult(grantResult == PackageManager.PERMISSION_GRANTED)
             }
