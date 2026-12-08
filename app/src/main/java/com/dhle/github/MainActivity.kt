@@ -106,6 +106,9 @@ class MainActivity : AppCompatActivity() {
         })
     }
 
+    /** Abre la pestaña de Apps; la usa el botón "Seleccionar apps" del Freezer. */
+    fun openAppsTab() = navigateTo(1)
+
     private fun navigateTo(position: Int) {
         if (binding.viewPager.currentItem != position) {
             binding.viewPager.setCurrentItem(position, false)

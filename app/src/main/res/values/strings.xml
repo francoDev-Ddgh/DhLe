@@ -5,7 +5,7 @@
     <string name="apps">Apps</string>
     <string name="settings">Settings</string>
 
-    <string name="freezer_placeholder">Congelá apps con Dhizuku (próximamente).</string>
+    <string name="select_apps">Seleccionar apps</string>
     <string name="settings_placeholder">Ajustes de DhLe (próximamente).</string>
 
     <string name="search">Buscar</string>
