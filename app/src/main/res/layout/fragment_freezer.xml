@@ -24,7 +24,7 @@
         android:layout_gravity="bottom|end"
         app:cardBackgroundColor="?attr/colorPrimaryContainer"
         app:cardCornerRadius="20dp"
-        app:cardElevation="4dp"
+        app:cardElevation="0dp"
         app:strokeWidth="0dp">
 
         <ImageView
