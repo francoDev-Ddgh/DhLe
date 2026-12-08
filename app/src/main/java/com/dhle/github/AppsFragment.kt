@@ -37,6 +37,7 @@ class AppsFragment : Fragment(R.layout.fragment_apps) {
         binding.appsList.adapter = adapter
 
         binding.toolbar.inflateMenu(R.menu.apps_toolbar_menu)
+        renderFilterMenu()
         binding.toolbar.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 R.id.action_search -> {
@@ -117,12 +118,23 @@ class AppsFragment : Fragment(R.layout.fragment_apps) {
 
     private fun setFilter(newFilter: Filter) {
         filter = newFilter
-        val menu = binding.toolbar.menu
-        menu.findItem(R.id.filter_all).isChecked = newFilter == Filter.ALL
-        menu.findItem(R.id.filter_user).isChecked = newFilter == Filter.USER
-        menu.findItem(R.id.filter_system).isChecked = newFilter == Filter.SYSTEM
+        renderFilterMenu()
         applyFilters()
     }
+
+    /**
+     * El menú de overflow no maneja estado por sí solo (los radios automáticos
+     * quedaban desincronizados). Se marca con ✓ la opción activa en cada apertura.
+     */
+    private fun renderFilterMenu() {
+        val menu = binding.toolbar.menu
+        menu.findItem(R.id.filter_all).title = filterTitle(Filter.ALL, R.string.filter_all)
+        menu.findItem(R.id.filter_user).title = filterTitle(Filter.USER, R.string.filter_user)
+        menu.findItem(R.id.filter_system).title = filterTitle(Filter.SYSTEM, R.string.filter_system)
+    }
+
+    private fun filterTitle(target: Filter, titleRes: Int): String =
+        (if (filter == target) "✓ " else "") + getString(titleRes)
 
     private fun applyFilters() {
         val q = query.trim()

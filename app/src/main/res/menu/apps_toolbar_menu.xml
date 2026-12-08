@@ -8,19 +8,16 @@
         android:title="@string/search"
         app:showAsAction="always" />
 
-    <group android:checkableBehavior="single">
-        <item
-            android:id="@+id/filter_all"
-            android:checked="true"
-            android:title="@string/filter_all"
-            app:showAsAction="never" />
-        <item
-            android:id="@+id/filter_user"
-            android:title="@string/filter_user"
-            app:showAsAction="never" />
-        <item
-            android:id="@+id/filter_system"
-            android:title="@string/filter_system"
-            app:showAsAction="never" />
-    </group>
+    <item
+        android:id="@+id/filter_all"
+        android:title="@string/filter_all"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/filter_user"
+        android:title="@string/filter_user"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/filter_system"
+        android:title="@string/filter_system"
+        app:showAsAction="never" />
 </menu>
