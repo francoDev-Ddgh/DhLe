@@ -10,7 +10,7 @@ class DockPagerAdapter(activity: FragmentActivity) : FragmentStateAdapter(activi
 
     override fun createFragment(position: Int): Fragment = when (position) {
         1 -> AppsFragment()
-        2 -> PageFragment.newInstance(R.string.settings, R.string.settings_placeholder)
+        2 -> SettingsFragment()
         else -> FreezerFragment()
     }
 }
