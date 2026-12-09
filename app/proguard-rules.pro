@@ -14,3 +14,8 @@
 -keep class com.dhle.github.ShizukuShellService {
     public <init>();
 }
+
+# Dhizuku instancia esta clase por reflexión dentro de su proceso (UserService).
+-keep class com.dhle.github.DhizukuPolicyService {
+    public <init>(android.content.Context);
+}

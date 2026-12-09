@@ -60,6 +60,6 @@
     <string name="switch_to_shizuku">Cambiar a Shizuku</string>
     <string name="switch_to_dhizuku">Cambiar a Dhizuku</string>
     <string name="shizuku_permission_needed">Concedé el permiso de Shizuku para congelar apps.</string>
-    <string name="shizuku_hide_unsupported">Hide no está disponible con Shizuku: elegí Suspend o Disable en Settings.</string>
+    <string name="dhizuku_permission_needed">Concedé el permiso de Dhizuku para congelar apps.</string><string name="shizuku_hide_unsupported">Hide no está disponible con Shizuku: elegí Suspend o Disable en Settings.</string>
     <string name="freeze_failed">No se pudieron aplicar los cambios a %1$d apps.</string>
 </resources>

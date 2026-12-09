@@ -11,6 +11,8 @@ import android.os.Parcel
  * y se conserva con reglas de R8.
  */
 class ShizukuShellService : Binder() {
+    override fun getInterfaceDescriptor(): String = DESCRIPTOR
+
     override fun onTransact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
         // Transacción reservada que usa el servidor de Shizuku para destruir el UserService.
         if (code == TRANSACTION_DESTROY) {

@@ -10,8 +10,6 @@ object ShizukuManager {
     const val REQUEST_CODE = 421
     const val SHIZUKU_PACKAGE = "moe.shizuku.privileged.api"
 
-    data class ShellResult(val success: Boolean, val output: String)
-
     fun isInstalled(context: Context): Boolean = runCatching {
         context.packageManager.getPackageInfo(SHIZUKU_PACKAGE, 0)
     }.isSuccess

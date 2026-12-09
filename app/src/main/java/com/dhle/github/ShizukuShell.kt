@@ -39,9 +39,9 @@ class ShizukuShell(context: Context) {
         .version(1)
 
     /** Ejecuta [command] y espera el resultado. Bloqueante: usar desde un hilo de fondo. */
-    fun runCommand(command: String): ShizukuManager.ShellResult {
+    fun runCommand(command: String): ShellResult {
         val binder = runCatching { ensureService() }.getOrNull()
-            ?: return ShizukuManager.ShellResult(false, "Shizuku no disponible")
+            ?: return ShellResult(false, "Shizuku no disponible")
 
         val data = Parcel.obtain()
         val reply = Parcel.obtain()
@@ -55,9 +55,9 @@ class ShizukuShell(context: Context) {
             val separator = raw.indexOf('\u0000')
             val flag = if (separator >= 0) raw.substring(0, separator) else raw
             val output = if (separator >= 0) raw.substring(separator + 1) else ""
-            ShizukuManager.ShellResult(flag == ShizukuShellService.OK, output)
+            ShellResult(flag == ShizukuShellService.OK, output)
         } catch (e: Exception) {
-            ShizukuManager.ShellResult(false, e.message.orEmpty())
+            ShellResult(false, e.message.orEmpty())
         } finally {
             data.recycle()
             reply.recycle()

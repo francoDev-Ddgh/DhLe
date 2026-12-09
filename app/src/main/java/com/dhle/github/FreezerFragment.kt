@@ -7,6 +7,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.dhle.github.databinding.FragmentFreezerBinding
+import com.rosan.dhizuku.api.Dhizuku
 
 /** Página del Freezer: apps elegidas y estado congelado. */
 class FreezerFragment : Fragment(R.layout.fragment_freezer) {
@@ -70,32 +71,34 @@ class FreezerFragment : Fragment(R.layout.fragment_freezer) {
         if (packages.isEmpty() || busy) return
 
         val unfreeze = packages.all { vm.frozen.contains(it) }
+        val settings = settingsViewModel
 
-        // Dhizuku todavía no está implementado: en ese modo el estado es simulado.
-        if (settingsViewModel.workMode != SettingsViewModel.WorkMode.SHIZUKU) {
-            if (unfreeze) vm.frozen.removeAll(packages.toSet()) else vm.frozen.addAll(packages)
-            refresh()
-            return
-        }
+        when (settings.workMode) {
+            SettingsViewModel.WorkMode.SHIZUKU -> {
+                if (!ShizukuManager.hasPermission()) {
+                    toast(getString(R.string.shizuku_permission_needed))
+                    ShizukuManager.requestPermission()
+                    return
+                }
+                val operation = settings.operation
+                if (!unfreeze && operation == SettingsViewModel.Operation.HIDE) {
+                    toast(getString(R.string.shizuku_hide_unsupported))
+                    return
+                }
+                applyWithShizuku(packages, unfreeze, operation)
+            }
 
-        if (!ShizukuManager.hasPermission()) {
-            toast(getString(R.string.shizuku_permission_needed))
-            ShizukuManager.requestPermission()
-            return
+            SettingsViewModel.WorkMode.DHIZUKU -> {
+                if (!runCatching { Dhizuku.isPermissionGranted() }.getOrDefault(false)) {
+                    toast(getString(R.string.dhizuku_permission_needed))
+                    return
+                }
+                applyWithDhizuku(packages, unfreeze, settings.operation)
+            }
         }
-
-        val operation = settingsViewModel.operation
-        if (!unfreeze && operation == SettingsViewModel.Operation.HIDE) {
-            toast(getString(R.string.shizuku_hide_unsupported))
-            return
-        }
-        applyWithShizuku(packages, unfreeze, operation)
     }
 
-    /**
-     * Congela o descongela las apps con los privilegios de Shizuku.
-     * Descongelar revierte tanto Suspend como Disable.
-     */
+    /** Congela o descongela con los privilegios de Shizuku (Suspend o Disable). */
     private fun applyWithShizuku(
         packages: List<String>,
         unfreeze: Boolean,
@@ -104,10 +107,8 @@ class FreezerFragment : Fragment(R.layout.fragment_freezer) {
         val targets = packages.filter { PACKAGE_PATTERN.matches(it) }
         if (targets.isEmpty()) return
 
-        busy = true
-        refresh()
-
         val appContext = requireContext().applicationContext
+        startBusy()
         Thread {
             val succeeded = mutableListOf<String>()
             val failed = mutableListOf<String>()
@@ -119,32 +120,66 @@ class FreezerFragment : Fragment(R.layout.fragment_freezer) {
                         operation == SettingsViewModel.Operation.SUSPEND -> "pm suspend $pkg"
                         else -> "pm disable-user $pkg"
                     }
-                    if (shell.runCommand(command).success) {
-                        succeeded += pkg
-                    } else {
-                        failed += pkg
-                    }
+                    if (shell.runCommand(command).success) succeeded += pkg else failed += pkg
                 }
             } finally {
                 shell.close()
             }
-
-            activity?.runOnUiThread {
-                busy = false
-                val vm = freezerViewModel
-                if (unfreeze) {
-                    vm.frozen.removeAll(succeeded.toSet())
-                } else {
-                    vm.frozen.addAll(succeeded)
-                }
-
-                if (_binding == null) return@runOnUiThread
-                refresh()
-                if (failed.isNotEmpty()) {
-                    toast(getString(R.string.freeze_failed, failed.size))
-                }
-            }
+            finishApply(unfreeze, succeeded, failed)
         }.start()
+    }
+
+    /** Congela o descongela con los privilegios de Dhizuku (Hide o Suspend). */
+    private fun applyWithDhizuku(
+        packages: List<String>,
+        unfreeze: Boolean,
+        operation: SettingsViewModel.Operation
+    ) {
+        val targets = packages.filter { PACKAGE_PATTERN.matches(it) }
+        if (targets.isEmpty()) return
+
+        val appContext = requireContext().applicationContext
+        startBusy()
+        Thread {
+            val succeeded = mutableListOf<String>()
+            val failed = mutableListOf<String>()
+            val shell = DhizukuShell(appContext)
+            try {
+                targets.forEach { pkg ->
+                    val command = when {
+                        unfreeze -> "restore $pkg"
+                        operation == SettingsViewModel.Operation.HIDE -> "hide $pkg"
+                        else -> "suspend $pkg"
+                    }
+                    if (shell.runCommand(command).success) succeeded += pkg else failed += pkg
+                }
+            } finally {
+                shell.close()
+            }
+            finishApply(unfreeze, succeeded, failed)
+        }.start()
+    }
+
+    private fun startBusy() {
+        busy = true
+        refresh()
+    }
+
+    /** Vuelve al hilo principal: actualiza el estado y avisa de los fallos. */
+    private fun finishApply(
+        unfreeze: Boolean,
+        succeeded: List<String>,
+        failed: List<String>
+    ) {
+        activity?.runOnUiThread {
+            busy = false
+            val vm = freezerViewModel
+            if (unfreeze) vm.frozen.removeAll(succeeded.toSet()) else vm.frozen.addAll(succeeded)
+
+            if (_binding == null) return@runOnUiThread
+            refresh()
+            if (failed.isNotEmpty()) toast(getString(R.string.freeze_failed, failed.size))
+        }
     }
 
     private fun toast(message: String) {
