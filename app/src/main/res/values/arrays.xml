@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="work_mode_options">
+        <item>@string/work_mode_shizuku</item>
+        <item>@string/work_mode_dhizuku</item>
+    </string-array>
+    <string-array name="operation_options">
+        <item>@string/operation_hide</item>
+        <item>@string/operation_suspend</item>
+    </string-array>
+</resources>

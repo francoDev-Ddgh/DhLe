@@ -2,7 +2,6 @@ package com.dhle.github
 
 import android.os.Bundle
 import android.view.View
-import android.widget.ArrayAdapter
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import com.dhle.github.databinding.FragmentSettingsBinding
@@ -28,11 +27,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
 
     private fun setupWorkMode() {
         val vm = viewModel
-        val options = listOf(
-            getString(R.string.work_mode_shizuku),
-            getString(R.string.work_mode_dhizuku)
-        )
-        binding.workModeInput.setAdapter(dropdownAdapter(options))
+        val options = resources.getStringArray(R.array.work_mode_options)
         binding.workModeInput.setText(options[vm.workMode.ordinal], false)
         binding.workModeLayout.helperText = workModeHelper(vm.workMode)
         binding.workModeInput.setOnItemClickListener { _, _, position, _ ->
@@ -43,11 +38,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
 
     private fun setupOperation() {
         val vm = viewModel
-        val options = listOf(
-            getString(R.string.operation_hide),
-            getString(R.string.operation_suspend)
-        )
-        binding.operationInput.setAdapter(dropdownAdapter(options))
+        val options = resources.getStringArray(R.array.operation_options)
         binding.operationInput.setText(options[vm.operation.ordinal], false)
         binding.operationLayout.helperText = operationHelper(vm.operation)
         binding.operationInput.setOnItemClickListener { _, _, position, _ ->
@@ -55,9 +46,6 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
             binding.operationLayout.helperText = operationHelper(vm.operation)
         }
     }
-
-    private fun dropdownAdapter(options: List<String>) =
-        ArrayAdapter(requireContext(), android.R.layout.simple_list_item_1, options)
 
     private fun workModeHelper(mode: SettingsViewModel.WorkMode): String =
         getString(
