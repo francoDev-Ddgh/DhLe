@@ -24,8 +24,9 @@ android {
 
     buildTypes {
         release {
-            // Sin signingConfig: assembleRelease genera un APK sin firmar.
+            // Firma de debug para poder instalar el APK por adb.
             // R8/ProGuard agresivo desde la primera compilación.
+            signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

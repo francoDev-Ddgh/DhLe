@@ -29,23 +29,12 @@ jobs:
       # El runner ubuntu-latest ya trae Android SDK (ANDROID_HOME), cmdline-tools,
       # platform android-36 y build-tools 36.0.0. No se instala el paquete "tools":
       # ya no existe; su reemplazo es cmdline-tools.
-      - name: Build unsigned release with R8
+      - name: Build release with R8
         run: ./gradlew assembleRelease --stacktrace
 
-      - name: Upload unsigned APK
+      - name: Upload signed APK
         uses: actions/upload-artifact@v7
         with:
-          name: DhLe-release-unsigned
+          name: DhLe-release
           path: app/build/outputs/apk/release/*.apk
-          if-no-files-found: error
-
-      # APK debug firmado, para poder instalarlo con adb.
-      - name: Build debug APK
-        run: ./gradlew assembleDebug --stacktrace
-
-      - name: Upload debug APK
-        uses: actions/upload-artifact@v7
-        with:
-          name: DhLe-debug
-          path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
