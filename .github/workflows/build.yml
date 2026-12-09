@@ -38,3 +38,14 @@ jobs:
           name: DhLe-release-unsigned
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
+
+      # APK debug firmado, para poder instalarlo con adb.
+      - name: Build debug APK
+        run: ./gradlew assembleDebug --stacktrace
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: DhLe-debug
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
