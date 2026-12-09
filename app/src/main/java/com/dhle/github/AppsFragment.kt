@@ -236,14 +236,18 @@ class AppsFragment : Fragment(R.layout.fragment_apps) {
         val appContext = host.applicationContext
         Thread {
             val pm = appContext.packageManager
+            // MATCH_UNINSTALLED_PACKAGES también devuelve las apps ocultas (Hide).
+            val flags = PackageManager.MATCH_UNINSTALLED_PACKAGES
             val packages = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                pm.getInstalledPackages(PackageManager.PackageInfoFlags.of(0))
+                pm.getInstalledPackages(PackageManager.PackageInfoFlags.of(flags.toLong()))
             } else {
                 @Suppress("DEPRECATION")
-                pm.getInstalledPackages(0)
+                pm.getInstalledPackages(flags)
             }
             val apps = packages.mapNotNull { packageInfo ->
                 val appInfo = packageInfo.applicationInfo ?: return@mapNotNull null
+                // Con MATCH_UNINSTALLED_PACKAGES aparecen paquetes sin instalar: se descartan.
+                if ((appInfo.flags and ApplicationInfo.FLAG_INSTALLED) == 0) return@mapNotNull null
                 val isSystem = (appInfo.flags and
                     (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0
                 AppEntry(
@@ -258,7 +262,12 @@ class AppsFragment : Fragment(R.layout.fragment_apps) {
 
             host.runOnUiThread {
                 if (!isAdded || _binding == null) return@runOnUiThread
-                allApps = apps
+                // Si el PackageManager no devuelve una app oculta, se completa con la del Freezer.
+                val known = apps.map { it.packageName }.toSet()
+                val missing = freezerViewModel.selected.values.filter {
+                    it.packageName !in known
+                }
+                allApps = (apps + missing).sortedBy { it.label.lowercase() }
                 applyFilters()
             }
         }.start()
