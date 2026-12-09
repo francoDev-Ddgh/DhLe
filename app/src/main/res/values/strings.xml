@@ -24,10 +24,12 @@
     <string name="work_mode_dhizuku">Dhizuku</string>
     <string name="operation_hide">Hide</string>
     <string name="operation_suspend">Suspend</string>
+    <string name="operation_disable">Disable</string>
     <string name="work_mode_shizuku_helper">Usa Shizuku (ADB inalámbrico o root).</string>
     <string name="work_mode_dhizuku_helper">Usa Dhizuku como Device Owner.</string>
     <string name="operation_hide_helper">La app se oculta del launcher; conserva APK y datos.</string>
     <string name="operation_suspend_helper">La app queda suspendida y en gris; no se puede abrir.</string>
+    <string name="operation_disable_helper">La app se deshabilita: no aparece en el launcher y no puede ejecutarse.</string>
 
     <string name="search">Buscar</string>
     <string name="search_hint">Nombre de app o paquete</string>

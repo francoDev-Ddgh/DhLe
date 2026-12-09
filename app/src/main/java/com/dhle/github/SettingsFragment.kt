@@ -17,7 +17,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _binding = FragmentSettingsBinding.bind(view)
         setupWorkMode()
-        setupOperation()
+        renderOperationOptions()
     }
 
     override fun onDestroyView() {
@@ -33,19 +33,35 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         binding.workModeInput.setOnItemClickListener { _, _, position, _ ->
             vm.workMode = SettingsViewModel.WorkMode.values()[position]
             binding.workModeLayout.helperText = workModeHelper(vm.workMode)
+            // Las operaciones disponibles dependen del modo de trabajo.
+            renderOperationOptions()
         }
     }
 
-    private fun setupOperation() {
+    /**
+     * Arma el desplegable de operación según el modo de trabajo:
+     * Shizuku -> Suspend/Disable; Dhizuku -> Hide/Suspend.
+     */
+    private fun renderOperationOptions() {
         val vm = viewModel
-        val options = resources.getStringArray(R.array.operation_options)
-        binding.operationInput.setText(options[vm.operation.ordinal], false)
+        val operations = vm.operationsFor(vm.workMode)
+        binding.operationInput.setSimpleItems(operations.map(::operationLabel).toTypedArray())
+        binding.operationInput.setText(operationLabel(vm.operation), false)
         binding.operationLayout.helperText = operationHelper(vm.operation)
         binding.operationInput.setOnItemClickListener { _, _, position, _ ->
-            vm.operation = SettingsViewModel.Operation.values()[position]
+            vm.operation = operations[position]
             binding.operationLayout.helperText = operationHelper(vm.operation)
         }
     }
+
+    private fun operationLabel(operation: SettingsViewModel.Operation): String =
+        getString(
+            when (operation) {
+                SettingsViewModel.Operation.HIDE -> R.string.operation_hide
+                SettingsViewModel.Operation.SUSPEND -> R.string.operation_suspend
+                SettingsViewModel.Operation.DISABLE -> R.string.operation_disable
+            }
+        )
 
     private fun workModeHelper(mode: SettingsViewModel.WorkMode): String =
         getString(
@@ -60,6 +76,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
             when (operation) {
                 SettingsViewModel.Operation.HIDE -> R.string.operation_hide_helper
                 SettingsViewModel.Operation.SUSPEND -> R.string.operation_suspend_helper
+                SettingsViewModel.Operation.DISABLE -> R.string.operation_disable_helper
             }
         )
 }

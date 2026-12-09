@@ -4,8 +4,4 @@
         <item>@string/work_mode_shizuku</item>
         <item>@string/work_mode_dhizuku</item>
     </string-array>
-    <string-array name="operation_options">
-        <item>@string/operation_hide</item>
-        <item>@string/operation_suspend</item>
-    </string-array>
 </resources>
