@@ -49,4 +49,17 @@
     <string name="open_dhizuku">Abrir Dhizuku</string>
     <string name="request_permission">Solicitar permiso</string>
     <string name="retry">Reintentar</string>
+
+    <string name="shizuku_not_installed_title">Shizuku no está instalado</string>
+    <string name="shizuku_not_installed_message">Instalá Shizuku para usarlo como modo de trabajo.</string>
+    <string name="shizuku_not_running_title">Shizuku no está activo</string>
+    <string name="shizuku_not_running_message">Shizuku está instalado pero no está corriendo. Abrilo (o iniciá el servicio) y volvé a intentar.</string>
+    <string name="shizuku_permission_title">Permiso no concedido</string>
+    <string name="shizuku_permission_message">Shizuku está activo, pero esta app no tiene permiso. Aceptá la solicitud en la pantalla de Shizuku.</string>
+    <string name="open_shizuku">Abrir Shizuku</string>
+    <string name="switch_to_shizuku">Cambiar a Shizuku</string>
+    <string name="switch_to_dhizuku">Cambiar a Dhizuku</string>
+    <string name="shizuku_permission_needed">Concedé el permiso de Shizuku para congelar apps.</string>
+    <string name="shizuku_hide_unsupported">Hide no está disponible con Shizuku: elegí Suspend o Disable en Settings.</string>
+    <string name="freeze_failed">No se pudieron aplicar los cambios a %1$d apps.</string>
 </resources>

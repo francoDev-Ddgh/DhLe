@@ -6,7 +6,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import com.dhle.github.databinding.FragmentSettingsBinding
 
-/** Settings: modo de trabajo y función de operación (por ahora solo UI). */
+/** Settings: modo de trabajo y función de operación. */
 class SettingsFragment : Fragment(R.layout.fragment_settings) {
     private var _binding: FragmentSettingsBinding? = null
     private val binding get() = _binding!!
@@ -16,7 +16,19 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _binding = FragmentSettingsBinding.bind(view)
-        setupWorkMode()
+        binding.workModeInput.setOnItemClickListener { _, _, position, _ ->
+            viewModel.workMode = SettingsViewModel.WorkMode.values()[position]
+            // MainActivity revalida el privilegio del nuevo modo.
+            (requireActivity() as MainActivity).onWorkModeChanged()
+            renderOperationOptions()
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (_binding == null) return
+        // Se re-renderiza por si el modo cambió desde la pantalla de error.
+        renderWorkMode()
         renderOperationOptions()
     }
 
@@ -25,17 +37,11 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         _binding = null
     }
 
-    private fun setupWorkMode() {
+    private fun renderWorkMode() {
         val vm = viewModel
         val options = resources.getStringArray(R.array.work_mode_options)
         binding.workModeInput.setText(options[vm.workMode.ordinal], false)
         binding.workModeLayout.helperText = workModeHelper(vm.workMode)
-        binding.workModeInput.setOnItemClickListener { _, _, position, _ ->
-            vm.workMode = SettingsViewModel.WorkMode.values()[position]
-            binding.workModeLayout.helperText = workModeHelper(vm.workMode)
-            // Las operaciones disponibles dependen del modo de trabajo.
-            renderOperationOptions()
-        }
     }
 
     /**

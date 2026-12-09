@@ -1,5 +1,6 @@
 package com.dhle.github
 
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.view.View
 import androidx.activity.OnBackPressedCallback
@@ -11,12 +12,28 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.viewpager2.widget.ViewPager2
 import com.dhle.github.databinding.ActivityMainBinding
+import rikka.shizuku.Shizuku
 
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
-    private var permissionRequestedThisSession = false
+    private var dhizukuPermissionRequested = false
+    private var shizukuPermissionRequested = false
 
     val freezerViewModel: FreezerViewModel by viewModels()
+    val settingsViewModel: SettingsViewModel by viewModels()
+
+    private val shizukuPermissionListener =
+        Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
+            if (requestCode == ShizukuManager.REQUEST_CODE) {
+                runOnUiThread {
+                    if (grantResult == PackageManager.PERMISSION_GRANTED) {
+                        showReady()
+                    } else {
+                        checkPrivilege()
+                    }
+                }
+            }
+        }
 
     // Historial de pestañas visitadas, para que "Atrás" vuelva a la anterior.
     private val history = ArrayDeque<Int>().apply { addLast(0) }
@@ -32,14 +49,25 @@ class MainActivity : AppCompatActivity() {
         setupBackNavigation()
 
         binding.actionButton.setOnClickListener { onAction() }
-        binding.retryButton.setOnClickListener { checkDhizuku() }
+        binding.retryButton.setOnClickListener { checkPrivilege() }
+        binding.switchModeButton.setOnClickListener { switchWorkMode() }
+
+        Shizuku.addRequestPermissionResultListener(shizukuPermissionListener)
+    }
+
+    override fun onDestroy() {
+        Shizuku.removeRequestPermissionResultListener(shizukuPermissionListener)
+        super.onDestroy()
     }
 
     // Se ejecuta cada vez que la app vuelve a primer plano: revalida el permiso.
     override fun onResume() {
         super.onResume()
-        checkDhizuku()
+        checkPrivilege()
     }
+
+    /** La llama Settings cuando cambia el modo de trabajo. */
+    fun onWorkModeChanged() = checkPrivilege()
 
     /** Edge-to-edge: el contenido respeta barras de estado, navegación y recortes. */
     private fun applyInsets() {
@@ -144,6 +172,50 @@ class MainActivity : AppCompatActivity() {
         else -> R.id.nav_freezer
     }
 
+    /** Revalida el privilegio del modo de trabajo elegido. */
+    private fun checkPrivilege() {
+        binding.switchModeButton.text = getString(
+            when (settingsViewModel.workMode) {
+                SettingsViewModel.WorkMode.SHIZUKU -> R.string.switch_to_dhizuku
+                SettingsViewModel.WorkMode.DHIZUKU -> R.string.switch_to_shizuku
+            }
+        )
+        when (settingsViewModel.workMode) {
+            SettingsViewModel.WorkMode.SHIZUKU -> checkShizuku()
+            SettingsViewModel.WorkMode.DHIZUKU -> checkDhizuku()
+        }
+    }
+
+    private fun checkShizuku() {
+        when {
+            !ShizukuManager.isInstalled(this) -> showError(
+                title = getString(R.string.shizuku_not_installed_title),
+                message = getString(R.string.shizuku_not_installed_message),
+                actionLabel = null
+            )
+
+            !ShizukuManager.isRunning() -> showError(
+                title = getString(R.string.shizuku_not_running_title),
+                message = getString(R.string.shizuku_not_running_message),
+                actionLabel = getString(R.string.open_shizuku)
+            )
+
+            !ShizukuManager.hasPermission() -> {
+                showError(
+                    title = getString(R.string.shizuku_permission_title),
+                    message = getString(R.string.shizuku_permission_message),
+                    actionLabel = getString(R.string.request_permission)
+                )
+                if (!shizukuPermissionRequested) {
+                    shizukuPermissionRequested = true
+                    ShizukuManager.requestPermission()
+                }
+            }
+
+            else -> showReady()
+        }
+    }
+
     private fun checkDhizuku() {
         when (DhizukuDetector.check(this)) {
             DhizukuStatus.READY -> showReady()
@@ -167,27 +239,47 @@ class MainActivity : AppCompatActivity() {
                     actionLabel = getString(R.string.request_permission)
                 )
                 // Al abrir la app, despertamos la pantalla de confirmación una sola vez.
-                if (!permissionRequestedThisSession) {
-                    permissionRequestedThisSession = true
-                    requestPermission()
+                if (!dhizukuPermissionRequested) {
+                    dhizukuPermissionRequested = true
+                    requestDhizukuPermission()
                 }
             }
         }
     }
 
     private fun onAction() {
-        when (DhizukuDetector.check(this)) {
-            DhizukuStatus.NOT_ACTIVE -> DhizukuDetector.openDhizuku(this)
-            DhizukuStatus.PERMISSION_DENIED -> requestPermission()
-            else -> checkDhizuku()
+        when (settingsViewModel.workMode) {
+            SettingsViewModel.WorkMode.SHIZUKU -> when {
+                !ShizukuManager.isRunning() -> ShizukuManager.openShizuku(this)
+                !ShizukuManager.hasPermission() -> ShizukuManager.requestPermission()
+                else -> checkPrivilege()
+            }
+
+            SettingsViewModel.WorkMode.DHIZUKU -> when (DhizukuDetector.check(this)) {
+                DhizukuStatus.NOT_ACTIVE -> DhizukuDetector.openDhizuku(this)
+                DhizukuStatus.PERMISSION_DENIED -> requestDhizukuPermission()
+                else -> checkDhizuku()
+            }
         }
     }
 
-    private fun requestPermission() {
+    private fun requestDhizukuPermission() {
         DhizukuDetector.requestPermission {
             // El callback de Dhizuku puede llegar desde un hilo Binder.
-            runOnUiThread { checkDhizuku() }
+            runOnUiThread { checkPrivilege() }
         }
+    }
+
+    /** Cambia entre Shizuku y Dhizuku desde la pantalla de error. */
+    private fun switchWorkMode() {
+        settingsViewModel.workMode =
+            when (settingsViewModel.workMode) {
+                SettingsViewModel.WorkMode.SHIZUKU -> SettingsViewModel.WorkMode.DHIZUKU
+                SettingsViewModel.WorkMode.DHIZUKU -> SettingsViewModel.WorkMode.SHIZUKU
+            }
+        dhizukuPermissionRequested = false
+        shizukuPermissionRequested = false
+        checkPrivilege()
     }
 
     private fun showReady() {

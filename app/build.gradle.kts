@@ -55,6 +55,10 @@ dependencies {
     // API oficial para hablar con el servidor Dhizuku (Device Owner).
     implementation(libs.dhizuku.api)
 
+    // API oficial de Shizuku (modo de trabajo alternativo).
+    implementation(libs.shizuku.api)
+    implementation(libs.shizuku.provider)
+
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
