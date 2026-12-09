@@ -35,18 +35,4 @@ object ShizukuManager {
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return runCatching { context.startActivity(intent) }.isSuccess
     }
-
-    /**
-     * Ejecuta un comando de shell con los privilegios de Shizuku.
-     * Es bloqueante: hay que llamarlo desde un hilo de fondo.
-     */
-    fun runCommand(command: String): ShellResult = runCatching {
-        val process = Shizuku.newProcess(arrayOf("sh", "-c", command), null, null)
-        val stdout = process.inputStream.bufferedReader().readText()
-        val stderr = process.errorStream.bufferedReader().readText()
-        val exitCode = process.waitFor()
-        ShellResult(exitCode == 0, if (exitCode == 0) stdout else stderr.ifBlank { stdout })
-    }.getOrElse { error ->
-        ShellResult(false, error.message.orEmpty())
-    }
 }

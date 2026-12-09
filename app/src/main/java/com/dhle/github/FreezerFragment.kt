@@ -107,20 +107,26 @@ class FreezerFragment : Fragment(R.layout.fragment_freezer) {
         busy = true
         refresh()
 
+        val appContext = requireContext().applicationContext
         Thread {
             val succeeded = mutableListOf<String>()
             val failed = mutableListOf<String>()
-            targets.forEach { pkg ->
-                val command = when {
-                    unfreeze -> "pm unsuspend $pkg; pm enable $pkg"
-                    operation == SettingsViewModel.Operation.SUSPEND -> "pm suspend $pkg"
-                    else -> "pm disable-user $pkg"
+            val shell = ShizukuShell(appContext)
+            try {
+                targets.forEach { pkg ->
+                    val command = when {
+                        unfreeze -> "pm unsuspend $pkg; pm enable $pkg"
+                        operation == SettingsViewModel.Operation.SUSPEND -> "pm suspend $pkg"
+                        else -> "pm disable-user $pkg"
+                    }
+                    if (shell.runCommand(command).success) {
+                        succeeded += pkg
+                    } else {
+                        failed += pkg
+                    }
                 }
-                if (ShizukuManager.runCommand(command).success) {
-                    succeeded += pkg
-                } else {
-                    failed += pkg
-                }
+            } finally {
+                shell.close()
             }
 
             activity?.runOnUiThread {
