@@ -18,6 +18,16 @@
     <string name="settings_work_mode_desc">Privilegio con el que se aplican los cambios al Freezer.</string>
     <string name="settings_operation">Función de operación</string>
     <string name="settings_operation_desc">Qué se hace con las apps que están en el Freezer.</string>
+    <string name="settings_progressive">Ocultamiento progresivo</string>
+    <string name="settings_progressive_desc">Aplica los cambios en tandas con una pausa, para no saturar al Device Owner en gamas bajas.</string>
+    <string name="batch_one">1 app a la vez</string>
+    <string name="batch_two">2 apps a la vez</string>
+    <string name="batch_three">3 apps a la vez</string>
+    <string name="batch_custom">Personalizado</string>
+    <string name="batch_all">Todas a la vez</string>
+    <string name="batch_custom_hint">Apps por tanda</string>
+    <string name="batch_helper">Se aplicará de a %1$d apps por tanda, con una pausa entre tandas.</string>
+    <string name="batch_all_helper">Se aplicará a todas las apps de una sola vez.</string>
     <string name="settings_ui_only_note">Por ahora estas opciones solo se guardan: todavía no cambian nada en el dispositivo.</string>
     <string name="select_option">Seleccioná una opción</string>
     <string name="work_mode_shizuku">Shizuku</string>

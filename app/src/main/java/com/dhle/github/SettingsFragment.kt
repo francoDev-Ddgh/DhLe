@@ -2,6 +2,7 @@ package com.dhle.github
 
 import android.os.Bundle
 import android.view.View
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import com.dhle.github.databinding.FragmentSettingsBinding
@@ -21,6 +22,16 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
             // MainActivity revalida el privilegio del nuevo modo.
             (requireActivity() as MainActivity).onWorkModeChanged()
             renderOperationOptions()
+            renderBatchOptions()
+        }
+
+        binding.customBatchInput.setText(viewModel.customBatch.toString())
+        binding.customBatchInput.doAfterTextChanged { editable ->
+            val value = editable?.toString()?.toIntOrNull()
+            if (value != null && value > 0) {
+                viewModel.customBatch = value
+                binding.batchLayout.helperText = batchHelper()
+            }
         }
     }
 
@@ -30,6 +41,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         // Se re-renderiza por si el modo cambió desde la pantalla de error.
         renderWorkMode()
         renderOperationOptions()
+        renderBatchOptions()
     }
 
     override fun onDestroyView() {
@@ -68,6 +80,46 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
                 SettingsViewModel.Operation.DISABLE -> R.string.operation_disable
             }
         )
+
+    /** Tandas disponibles: 1/2/3/Personalizado y, con Shizuku, "Todas a la vez". */
+    private fun renderBatchOptions() {
+        val vm = viewModel
+        val options = vm.batchOptionsFor(vm.workMode)
+        if (vm.batch !in options) vm.batch = options.first()
+
+        binding.batchInput.setSimpleItems(options.map(::batchLabel).toTypedArray())
+        binding.batchInput.setText(batchLabel(vm.batch), false)
+        binding.customBatchLayout.visibility =
+            if (vm.batch == SettingsViewModel.BatchSize.CUSTOM) View.VISIBLE else View.GONE
+        binding.batchLayout.helperText = batchHelper()
+
+        binding.batchInput.setOnItemClickListener { _, _, position, _ ->
+            vm.batch = options[position]
+            binding.customBatchLayout.visibility =
+                if (vm.batch == SettingsViewModel.BatchSize.CUSTOM) View.VISIBLE else View.GONE
+            binding.batchLayout.helperText = batchHelper()
+        }
+    }
+
+    private fun batchLabel(batch: SettingsViewModel.BatchSize): String =
+        getString(
+            when (batch) {
+                SettingsViewModel.BatchSize.ONE -> R.string.batch_one
+                SettingsViewModel.BatchSize.TWO -> R.string.batch_two
+                SettingsViewModel.BatchSize.THREE -> R.string.batch_three
+                SettingsViewModel.BatchSize.CUSTOM -> R.string.batch_custom
+                SettingsViewModel.BatchSize.ALL -> R.string.batch_all
+            }
+        )
+
+    private fun batchHelper(): String {
+        val vm = viewModel
+        return if (vm.batch == SettingsViewModel.BatchSize.ALL) {
+            getString(R.string.batch_all_helper)
+        } else {
+            getString(R.string.batch_helper, vm.effectiveBatchSize())
+        }
+    }
 
     private fun workModeHelper(mode: SettingsViewModel.WorkMode): String =
         getString(

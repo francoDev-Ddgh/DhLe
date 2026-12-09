@@ -107,25 +107,28 @@ class FreezerFragment : Fragment(R.layout.fragment_freezer) {
         val targets = packages.filter { PACKAGE_PATTERN.matches(it) }
         if (targets.isEmpty()) return
 
+        val batchSize = settingsViewModel.effectiveBatchSize()
         val appContext = requireContext().applicationContext
         startBusy()
         Thread {
-            val succeeded = mutableListOf<String>()
-            val failed = mutableListOf<String>()
             val shell = ShizukuShell(appContext)
-            try {
-                targets.forEach { pkg ->
-                    val command = when {
-                        unfreeze -> "pm unsuspend $pkg; pm enable $pkg"
-                        operation == SettingsViewModel.Operation.SUSPEND -> "pm suspend $pkg"
-                        else -> "pm disable-user $pkg"
-                    }
-                    if (shell.runCommand(command).success) succeeded += pkg else failed += pkg
-                }
+            val result = try {
+                runBatches(
+                    targets = targets,
+                    batchSize = batchSize,
+                    commandFor = { pkg ->
+                        when {
+                            unfreeze -> "pm unsuspend $pkg; pm enable $pkg"
+                            operation == SettingsViewModel.Operation.SUSPEND -> "pm suspend $pkg"
+                            else -> "pm disable-user $pkg"
+                        }
+                    },
+                    runCommand = { command -> shell.runCommand(command) }
+                )
             } finally {
                 shell.close()
             }
-            finishApply(unfreeze, succeeded, failed)
+            finishApply(unfreeze, result.first, result.second)
         }.start()
     }
 
@@ -138,26 +141,50 @@ class FreezerFragment : Fragment(R.layout.fragment_freezer) {
         val targets = packages.filter { PACKAGE_PATTERN.matches(it) }
         if (targets.isEmpty()) return
 
+        val batchSize = settingsViewModel.effectiveBatchSize()
         val appContext = requireContext().applicationContext
         startBusy()
         Thread {
-            val succeeded = mutableListOf<String>()
-            val failed = mutableListOf<String>()
             val shell = DhizukuShell(appContext)
-            try {
-                targets.forEach { pkg ->
-                    val command = when {
-                        unfreeze -> "restore $pkg"
-                        operation == SettingsViewModel.Operation.HIDE -> "hide $pkg"
-                        else -> "suspend $pkg"
-                    }
-                    if (shell.runCommand(command).success) succeeded += pkg else failed += pkg
-                }
+            val result = try {
+                runBatches(
+                    targets = targets,
+                    batchSize = batchSize,
+                    commandFor = { pkg ->
+                        when {
+                            unfreeze -> "restore $pkg"
+                            operation == SettingsViewModel.Operation.HIDE -> "hide $pkg"
+                            else -> "suspend $pkg"
+                        }
+                    },
+                    runCommand = { command -> shell.runCommand(command) }
+                )
             } finally {
                 shell.close()
             }
-            finishApply(unfreeze, succeeded, failed)
+            finishApply(unfreeze, result.first, result.second)
         }.start()
+    }
+
+    /**
+     * Aplica los comandos en tandas de [batchSize] con una pausa entre tandas,
+     * para no saturar al Device Owner en dispositivos de gama baja.
+     */
+    private fun runBatches(
+        targets: List<String>,
+        batchSize: Int,
+        commandFor: (String) -> String,
+        runCommand: (String) -> ShellResult
+    ): Pair<List<String>, List<String>> {
+        val succeeded = mutableListOf<String>()
+        val failed = mutableListOf<String>()
+        targets.chunked(batchSize.coerceAtLeast(1)).forEachIndexed { index, batch ->
+            if (index > 0) Thread.sleep(BATCH_DELAY_MS)
+            batch.forEach { pkg ->
+                if (runCommand(commandFor(pkg)).success) succeeded += pkg else failed += pkg
+            }
+        }
+        return succeeded to failed
     }
 
     private fun startBusy() {
@@ -189,5 +216,8 @@ class FreezerFragment : Fragment(R.layout.fragment_freezer) {
     private companion object {
         /** Los nombres de paquete solo usan letras, números, punto y guión bajo. */
         val PACKAGE_PATTERN = Regex("[A-Za-z0-9._]+")
+
+        /** Pausa entre tandas del ocultamiento progresivo. */
+        const val BATCH_DELAY_MS = 2500L
     }
 }
