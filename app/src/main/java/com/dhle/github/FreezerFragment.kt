@@ -202,6 +202,7 @@ class FreezerFragment : Fragment(R.layout.fragment_freezer) {
             busy = false
             val vm = freezerViewModel
             if (unfreeze) vm.frozen.removeAll(succeeded.toSet()) else vm.frozen.addAll(succeeded)
+            vm.persist()
 
             if (_binding == null) return@runOnUiThread
             refresh()

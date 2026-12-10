@@ -160,6 +160,7 @@ class AppsFragment : Fragment(R.layout.fragment_apps) {
         }
         // Un app que se quitó de la selección ya no puede quedar "congelada".
         vm.frozen.retainAll(vm.selected.keys)
+        vm.persist()
         vm.selecting = false
         exitSelectionMode()
         (requireActivity() as MainActivity).backToFreezer()
