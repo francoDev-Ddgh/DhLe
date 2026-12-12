@@ -60,12 +60,18 @@ class DhizukuPolicyService(context: Context) : Binder() {
                     return error("No se pudo ocultar $pkg")
                 }
 
-                "unhide" -> devicePolicyManager.setApplicationHidden(admin, pkg, false)
+                "unhide" -> if (!devicePolicyManager.setApplicationHidden(admin, pkg, false)) {
+                    return error("No se pudo mostrar $pkg")
+                }
                 "suspend" -> setSuspended(admin, pkg, true)
                 "unsuspend" -> setSuspended(admin, pkg, false)
                 "restore" -> {
-                    runCatching { setSuspended(admin, pkg, false) }
-                    runCatching { devicePolicyManager.setApplicationHidden(admin, pkg, false) }
+                    // Revierte ambos efectos. Si alguno falla, se informa en vez de devolver OK.
+                    val suspendError = runCatching { setSuspended(admin, pkg, false) }.exceptionOrNull()
+                    val unhidden = devicePolicyManager.setApplicationHidden(admin, pkg, false)
+                    if (suspendError != null || !unhidden) {
+                        return error(suspendError?.message ?: "No se pudo restaurar $pkg")
+                    }
                 }
 
                 else -> return error("Acción desconocida: $action")
