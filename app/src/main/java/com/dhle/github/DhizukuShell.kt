@@ -16,9 +16,9 @@ import java.util.concurrent.TimeUnit
  */
 class DhizukuShell(context: Context) {
     private val appContext = context.applicationContext
-    private var remote: IBinder? = null
-    private var bindRequested = false
-    private val connected = CountDownLatch(1)
+    @Volatile private var remote: IBinder? = null
+    @Volatile private var bindRequested = false
+    @Volatile private var connected = CountDownLatch(1)
 
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
@@ -27,7 +27,10 @@ class DhizukuShell(context: Context) {
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
+            // Al perder el servicio, el próximo comando debe volver a enlazarlo.
             remote = null
+            bindRequested = false
+            connected = CountDownLatch(1)
         }
     }
 
@@ -64,6 +67,7 @@ class DhizukuShell(context: Context) {
     private fun ensureService(): IBinder? {
         remote?.let { return it }
         if (!bindRequested) {
+            connected = CountDownLatch(1)
             if (!Dhizuku.bindUserService(args, connection)) return null
             bindRequested = true
         }
