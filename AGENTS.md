@@ -13,7 +13,7 @@
 
 ## Arquitectura
 - `MainActivity` es la única activity: dock `ViewPager2` con 3 pestañas (`DockPagerAdapter`): **Freezer (0), Apps (1), Settings (2)**.
-- Estado compartido en ViewModels con scope de Activity (`FreezerViewModel`, `SettingsViewModel`). Los fragments los obtienen con `ViewModelProvider(requireActivity())[...]`. Todo el estado es **en memoria**: se pierde si muere el proceso.
+- Estado compartido en ViewModels con scope de Activity (`FreezerViewModel`, `SettingsViewModel`). Los fragments los obtienen con `ViewModelProvider(requireActivity())[...]`. La selección del Freezer y los congelados se persisten en `SharedPreferences` (`freezer`), así que sobreviven al cierre de la app.
 - `MainActivity` bloquea toda la UI según un chequeo de privilegio que depende de `SettingsViewModel.workMode`; la pantalla de error permite cambiar de modo para no quedar trabado.
 - **Apps** también incluye los paquetes ocultos: consulta con `MATCH_UNINSTALLED_PACKAGES` y descarta los que no tienen `ApplicationInfo.FLAG_INSTALLED`; como respaldo, completa con las apps guardadas en el Freezer. Sin esto, una app oculta por Dhizuku desaparece de la lista.
 - Settings condiciona las opciones: Dhizuku → Hide/Suspend; Shizuku → Suspend/Disable. Tandas: 1/2/3/Personalizado y "Todas" solo con Shizuku.
