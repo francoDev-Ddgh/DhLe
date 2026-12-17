@@ -62,7 +62,7 @@
                                 android:layout_gravity="center"
                                 android:importantForAccessibility="no"
                                 android:src="@drawable/ic_work_mode"
-                                android:tint="?attr/colorOnPrimaryContainer" />
+                                app:tint="?attr/colorOnPrimaryContainer" />
                         </com.google.android.material.card.MaterialCardView>
 
                         <TextView
@@ -153,7 +153,7 @@
                                 android:layout_gravity="center"
                                 android:importantForAccessibility="no"
                                 android:src="@drawable/ic_operation"
-                                android:tint="?attr/colorOnPrimaryContainer" />
+                                app:tint="?attr/colorOnPrimaryContainer" />
                         </com.google.android.material.card.MaterialCardView>
 
                         <TextView
@@ -226,7 +226,7 @@
                                 android:layout_gravity="center"
                                 android:importantForAccessibility="no"
                                 android:src="@drawable/ic_batch"
-                                android:tint="?attr/colorOnPrimaryContainer" />
+                                app:tint="?attr/colorOnPrimaryContainer" />
                         </com.google.android.material.card.MaterialCardView>
 
                         <TextView

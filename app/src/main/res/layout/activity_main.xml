@@ -57,7 +57,7 @@
                 android:layout_gravity="center"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_warning"
-                android:tint="?attr/colorOnErrorContainer" />
+                app:tint="?attr/colorOnErrorContainer" />
         </com.google.android.material.card.MaterialCardView>
 
         <TextView

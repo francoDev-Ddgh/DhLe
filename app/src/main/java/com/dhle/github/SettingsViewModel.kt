@@ -2,6 +2,7 @@ package com.dhle.github
 
 import android.app.Application
 import android.content.Context
+import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 
 /**
@@ -28,28 +29,28 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             val valid = operationsFor(value)
             if (operation !in valid) operation = valid.first()
             if (value == WorkMode.DHIZUKU && batch == BatchSize.ALL) batch = BatchSize.THREE
-            prefs.edit().putString(KEY_WORK_MODE, value.name).apply()
+            prefs.edit { putString(KEY_WORK_MODE, value.name) }
         }
 
     /** Qué se le hace a las apps del Freezer. */
     var operation: Operation = loadOperation()
         set(value) {
             field = value
-            prefs.edit().putString(KEY_OPERATION, value.name).apply()
+            prefs.edit { putString(KEY_OPERATION, value.name) }
         }
 
     /** Cuántas apps se procesan por tanda. */
     var batch: BatchSize = loadBatch()
         set(value) {
             field = value
-            prefs.edit().putString(KEY_BATCH, value.name).apply()
+            prefs.edit { putString(KEY_BATCH, value.name) }
         }
 
     /** Cantidad usada cuando [batch] es [BatchSize.CUSTOM]. */
     var customBatch: Int = prefs.getInt(KEY_CUSTOM_BATCH, DEFAULT_CUSTOM_BATCH)
         set(value) {
             field = value.coerceIn(1, MAX_CUSTOM_BATCH)
-            prefs.edit().putInt(KEY_CUSTOM_BATCH, field).apply()
+            prefs.edit { putInt(KEY_CUSTOM_BATCH, field) }
         }
 
     init {

@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 
 /**
@@ -58,14 +59,14 @@ class FreezerViewModel(application: Application) : AndroidViewModel(application)
 
     /** Guarda la selección y los registros de congelado. Llamar tras cada cambio. */
     fun persist() {
-        prefs.edit()
-            .putStringSet(KEY_SELECTED, LinkedHashSet(selected.keys))
-            .putStringSet(
+        prefs.edit {
+            putStringSet(KEY_SELECTED, LinkedHashSet(selected.keys))
+            putStringSet(
                 KEY_FROZEN_V2,
                 frozenRecords.map { (pkg, record) -> FrozenRecords.encode(pkg, record) }.toSet()
             )
-            .remove(KEY_FROZEN_LEGACY)
-            .apply()
+            remove(KEY_FROZEN_LEGACY)
+        }
     }
 
     private fun restore() {

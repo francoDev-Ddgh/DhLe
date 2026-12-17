@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!--
       DhLe es un debloater/freezer: su función central es enumerar todos los
@@ -7,7 +8,9 @@
       congelarlos/descongelarlos. QUERY_ALL_PACKAGES es ese caso de uso.
       El inventario no sale de la app: no hay red ni respaldo automático.
     -->
-    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <uses-permission
+        android:name="android.permission.QUERY_ALL_PACKAGES"
+        tools:ignore="QueryAllPackagesPermission" />
 
     <!-- Permiso de la API de Shizuku. -->
     <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />
