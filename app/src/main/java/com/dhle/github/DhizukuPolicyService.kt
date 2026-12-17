@@ -112,7 +112,8 @@ class DhizukuPolicyService(context: Context) : StructuredUserService() {
     }
 
     private fun isSuspended(pkg: String): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return false
+        // PackageManager.isPackageSuspended es API 29 (setPackagesSuspended es 28).
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
         return runCatching {
             serviceContext.packageManager.isPackageSuspended(pkg)
         }.getOrDefault(false)

@@ -1,6 +1,5 @@
 package com.dhle.github
 
-import android.content.Context
 import android.os.Binder
 import android.os.Process
 import java.util.concurrent.TimeUnit
@@ -24,27 +23,16 @@ class ShizukuShellService : StructuredUserService() {
     override val reservedTransactions: Set<Int> = setOf(TRANSACTION_DESTROY)
 
     /**
-     * El proceso de Shizuku no nos da un Context de DhLe: si se puede obtener
-     * el de la app anfitriona se verifica el paquete llamante exacto; si no,
-     * se acepta solo a llamantes que sean apps (UID >= FIRST_APPLICATION_UID),
-     * nunca al propio proceso de Shizuku. La barrera fuerte es la allowlist
-     * de acciones + validación de paquete de la clase base.
+     * El proceso de Shizuku no nos da un Context de DhLe para resolver el
+     * paquete llamante, así que la barrera acá es: nunca el propio proceso de
+     * Shizuku y solo llamantes que sean apps (UID >= FIRST_APPLICATION_UID),
+     * sumado a la allowlist de acciones + validación de paquete de la clase
+     * base. (Resolver el paquete exacto exigiría APIs ocultas: no vale la pena.)
      */
     override fun isCallerAllowed(): Boolean {
         val callingUid = Binder.getCallingUid()
-        if (callingUid == Process.myUid()) return false
-
-        val hostContext = runCatching {
-            val activityThread = Class.forName("android.app.ActivityThread")
-            activityThread.getMethod("currentApplication").invoke(null) as? Context
-        }.getOrNull()
-        if (hostContext != null) {
-            val packages = runCatching {
-                hostContext.packageManager.getPackagesForUid(callingUid)?.toList()
-            }.getOrNull()
-            if (packages != null) return "com.dhle.github" in packages
-        }
-        return callingUid >= Process.FIRST_APPLICATION_UID
+        return callingUid != Process.myUid() &&
+            callingUid >= Process.FIRST_APPLICATION_UID
     }
 
     override fun execute(action: String, pkg: String): String = when (action) {
