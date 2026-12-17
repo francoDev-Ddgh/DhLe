@@ -20,12 +20,12 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _binding = FragmentSettingsBinding.bind(view)
 
-        binding.workModeToggle.addOnButtonCheckedChangedListener { _, checkedId, isChecked ->
-            if (!isChecked || suppressWorkModeListener) return@addOnButtonCheckedChangedListener
+        binding.workModeToggle.addOnButtonCheckedChangeListener { _, checkedId, isChecked ->
+            if (!isChecked || suppressWorkModeListener) return@addOnButtonCheckedChangeListener
             val mode = when (checkedId) {
                 R.id.workModeShizukuButton -> SettingsViewModel.WorkMode.SHIZUKU
                 R.id.workModeDhizukuButton -> SettingsViewModel.WorkMode.DHIZUKU
-                else -> return@addOnButtonCheckedChangedListener
+                else -> return@addOnButtonCheckedChangeListener
             }
             if (viewModel.workMode != mode) {
                 viewModel.workMode = mode
