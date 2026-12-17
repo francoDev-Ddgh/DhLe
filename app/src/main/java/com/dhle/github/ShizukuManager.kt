@@ -3,6 +3,7 @@ package com.dhle.github
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import rikka.shizuku.Shizuku
 
 /** Estado y operaciones del modo de trabajo Shizuku. */
@@ -11,7 +12,13 @@ object ShizukuManager {
     const val SHIZUKU_PACKAGE = "moe.shizuku.privileged.api"
 
     fun isInstalled(context: Context): Boolean = runCatching {
-        context.packageManager.getPackageInfo(SHIZUKU_PACKAGE, 0)
+        val pm = context.packageManager
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.getPackageInfo(SHIZUKU_PACKAGE, PackageManager.PackageInfoFlags.of(0L))
+        } else {
+            @Suppress("DEPRECATION")
+            pm.getPackageInfo(SHIZUKU_PACKAGE, 0)
+        }
     }.isSuccess
 
     /** Shizuku está corriendo (el binder está disponible). */

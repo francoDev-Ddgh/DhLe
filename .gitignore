@@ -7,3 +7,8 @@
 /captures
 .externalNativeBuild
 .cxx
+
+# Firmas locales (nunca commitear claves)
+*.keystore
+*.jks
+keystore.properties

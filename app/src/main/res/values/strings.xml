@@ -6,13 +6,47 @@
     <string name="settings">Settings</string>
 
     <string name="select_apps">Seleccionar apps</string>
-    <string name="deselect_all">Deseleccionar todos</string>
-    <string name="accept_selection">Aceptar selección</string>
+    <string name="deselect_all">Desmarcar todo</string>
+    <string name="select_all_apps">Marcar visibles</string>
+    <string name="accept_selection">Aceptar</string>
+    <string name="accept_selection_count">Aceptar (%1$d)</string>
     <string name="freezer_empty">Todavía no hay apps en el Freezer.</string>
     <string name="freeze_all">Congelar todas</string>
     <string name="unfreeze_all">Descongelar todas</string>
-    <string name="status_running">Running</string>
-    <string name="status_stopped">Stopped</string>
+    <string name="freeze_app">Congelar %1$s</string>
+    <string name="unfreeze_app">Descongelar %1$s</string>
+    <string name="status_running">En ejecución</string>
+    <string name="status_stopped">Detenida</string>
+
+    <string name="backend_status">%1$s · %2$s · %3$s</string>
+    <string name="backend_ready">Listo</string>
+    <string name="backend_not_ready">Sin permiso</string>
+
+    <string name="cancel_operation">Cancelar</string>
+    <string name="operation_cancelling">Cancelando…</string>
+    <string name="operation_progress">%1$d/%2$d</string>
+    <string name="operation_applied">Se aplicó a %1$d apps.</string>
+    <string name="operation_cancelled">Operación cancelada.</string>
+    <string name="operation_cancelled_partial">Operación cancelada. Se aplicó a %1$d apps.</string>
+    <string name="operation_failure_detail">%1$s: %2$s</string>
+    <string name="operation_unsupported">Esa operación no es compatible con el modo de trabajo elegido.</string>
+
+    <string name="freeze_confirm_title">¿Congelar estas apps?</string>
+    <string name="freeze_confirm_message">Se van a aplicar cambios a %1$d apps usando %2$s (%3$s).</string>
+    <string name="freeze_system_warning">Incluye apps de sistema: si son críticas, el equipo puede quedar inutilizable hasta revertir el cambio.</string>
+    <string name="unfreeze_confirm_title">¿Descongelar todas?</string>
+    <string name="unfreeze_confirm_message">Se va a revertir el congelamiento de %1$d apps, cada una con el método con el que fue congelada.</string>
+
+    <string name="service_unavailable">Servicio privilegiado no disponible</string>
+    <string name="service_caller_not_allowed">El servicio privilegiado rechazó al llamante.</string>
+    <string name="service_invalid_package">Paquete inválido o no permitido: %1$s</string>
+    <string name="service_timeout">El servicio privilegiado no respondió a tiempo.</string>
+    <string name="dhizuku_not_device_owner_error">Dhizuku no está activo como Device Owner.</string>
+    <string name="dhizuku_hide_failed">No se pudo ocultar %1$s.</string>
+    <string name="dhizuku_unhide_failed">No se pudo mostrar %1$s.</string>
+    <string name="dhizuku_suspend_failed">No se pudo suspender %1$s.</string>
+    <string name="dhizuku_unsuspend_failed">No se pudo reactivar %1$s.</string>
+    <string name="suspend_unsupported_api">Suspender requiere Android 9 o superior.</string>
 
     <string name="settings_work_mode">Modo de trabajo</string>
     <string name="settings_work_mode_desc">Privilegio con el que se aplican los cambios al Freezer.</string>
@@ -24,12 +58,11 @@
     <string name="batch_two">2 apps a la vez</string>
     <string name="batch_three">3 apps a la vez</string>
     <string name="batch_custom">Personalizado</string>
-    <string name="batch_all">Todas a la vez</string>
+    <string name="batch_all">Todas seguidas</string>
     <string name="batch_custom_hint">Apps por tanda</string>
+    <string name="batch_custom_invalid">Escribí un número entre 1 y 999.</string>
     <string name="batch_helper">Se aplicará de a %1$d apps por tanda, con una pausa entre tandas.</string>
-    <string name="batch_all_helper">Se aplicará a todas las apps de una sola vez.</string>
-    <string name="settings_ui_only_note">Por ahora estas opciones solo se guardan: todavía no cambian nada en el dispositivo.</string>
-    <string name="select_option">Seleccioná una opción</string>
+    <string name="batch_all_helper">Se aplicará a todas las apps seguidas, una por una, sin pausa entre tandas.</string>
     <string name="work_mode_shizuku">Shizuku</string>
     <string name="work_mode_dhizuku">Dhizuku</string>
     <string name="operation_hide">Hide</string>
@@ -43,13 +76,18 @@
 
     <string name="search">Buscar</string>
     <string name="search_hint">Nombre de app o paquete</string>
+    <string name="apps_empty">No hay apps para mostrar con este filtro.</string>
     <string name="filter_all">Todas</string>
     <string name="filter_user">Usuario</string>
     <string name="filter_system">Sistema</string>
     <string name="uid_format">UID %1$d</string>
     <string name="system_app">Sistema</string>
     <string name="user_app">Usuario</string>
+    <string name="app_selected">Seleccionada</string>
+    <string name="app_not_selected">No seleccionada</string>
+    <string name="app_row_selected">%1$s, %2$s</string>
 
+    <string name="error_steps">1. Instalá y activá el backend\n2. Concedé el permiso\n3. Tocá Reintentar</string>
     <string name="error_not_installed_title">Dhizuku no está instalado</string>
     <string name="error_not_installed_message">Instalá Dhizuku para poder usar sus permisos de Device Owner.</string>
     <string name="error_not_active_title">Dhizuku no está activo</string>
@@ -70,6 +108,6 @@
     <string name="switch_to_shizuku">Cambiar a Shizuku</string>
     <string name="switch_to_dhizuku">Cambiar a Dhizuku</string>
     <string name="shizuku_permission_needed">Concedé el permiso de Shizuku para congelar apps.</string>
-    <string name="dhizuku_permission_needed">Concedé el permiso de Dhizuku para congelar apps.</string><string name="shizuku_hide_unsupported">Hide no está disponible con Shizuku: elegí Suspend o Disable en Settings.</string>
+    <string name="dhizuku_permission_needed">Concedé el permiso de Dhizuku para congelar apps.</string>
     <string name="freeze_failed">No se pudieron aplicar los cambios a %1$d apps.</string>
 </resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Variantes claras para superficies oscuras: los colores de día quedan
+         sin contraste sobre el tema DayNight oscuro. -->
+    <color name="tag_system">#FFB74D</color>
+    <color name="tag_user">#90CAF9</color>
+    <color name="tag_on_text">#FF1A1A1A</color>
+    <color name="status_running">#81C784</color>
+    <color name="status_stopped">#FF8A80</color>
+</resources>

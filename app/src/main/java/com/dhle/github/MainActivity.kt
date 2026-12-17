@@ -44,8 +44,18 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        // Tras una rotación no se vuelve a disparar solo el pedido de permiso
+        // ni se pierde la pestaña en la que estaba el usuario.
+        dhizukuPermissionRequested =
+            savedInstanceState?.getBoolean(KEY_DHIZUKU_REQUESTED, false) ?: false
+        shizukuPermissionRequested =
+            savedInstanceState?.getBoolean(KEY_SHIZUKU_REQUESTED, false) ?: false
+        val restoredPage = (savedInstanceState?.getInt(KEY_PAGE, 0) ?: 0).coerceIn(0, 2)
+        history.clear()
+        history.addLast(restoredPage)
+
         applyInsets()
-        setupDock()
+        setupDock(restoredPage)
         setupBackNavigation()
 
         binding.actionButton.setOnClickListener { onAction() }
@@ -58,6 +68,13 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         Shizuku.removeRequestPermissionResultListener(shizukuPermissionListener)
         super.onDestroy()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(KEY_DHIZUKU_REQUESTED, dhizukuPermissionRequested)
+        outState.putBoolean(KEY_SHIZUKU_REQUESTED, shizukuPermissionRequested)
+        outState.putInt(KEY_PAGE, binding.viewPager.currentItem)
     }
 
     // Se ejecuta cada vez que la app vuelve a primer plano: revalida el permiso.
@@ -92,11 +109,11 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun setupDock() {
+    private fun setupDock(initialPage: Int) {
         binding.viewPager.adapter = DockPagerAdapter(this)
         binding.viewPager.offscreenPageLimit = 2
-        binding.viewPager.setCurrentItem(0, false)
-        binding.bottomNav.selectedItemId = R.id.nav_freezer
+        binding.viewPager.setCurrentItem(initialPage, false)
+        binding.bottomNav.selectedItemId = menuIdFor(initialPage)
 
         binding.bottomNav.setOnItemSelectedListener { item ->
             val position = positionFor(item.itemId)
@@ -298,5 +315,11 @@ class MainActivity : AppCompatActivity() {
             binding.actionButton.visibility = View.VISIBLE
             binding.actionButton.text = actionLabel
         }
+    }
+
+    private companion object {
+        const val KEY_PAGE = "page"
+        const val KEY_DHIZUKU_REQUESTED = "dhizukuPermissionRequested"
+        const val KEY_SHIZUKU_REQUESTED = "shizukuPermissionRequested"
     }
 }

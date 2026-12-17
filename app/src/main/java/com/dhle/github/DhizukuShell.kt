@@ -3,86 +3,52 @@ package com.dhle.github
 import android.content.ComponentName
 import android.content.Context
 import android.content.ServiceConnection
-import android.os.IBinder
-import android.os.Parcel
 import com.rosan.dhizuku.api.Dhizuku
 import com.rosan.dhizuku.api.DhizukuUserServiceArgs
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 
 /**
  * Cliente del UserService que corre en el proceso de Dhizuku.
  * Aplica Hide/Suspend sobre las apps usando [DhizukuPolicyService].
+ * Los códigos de error del servicio se traducen acá a strings de la UI.
  */
-class DhizukuShell(context: Context) {
-    private val appContext = context.applicationContext
-    @Volatile private var remote: IBinder? = null
-    @Volatile private var bindRequested = false
-    @Volatile private var connected = CountDownLatch(1)
+class DhizukuShell(context: Context) : UserServiceClient(context) {
 
-    private val connection = object : ServiceConnection {
-        override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
-            remote = service
-            connected.countDown()
-        }
-
-        override fun onServiceDisconnected(name: ComponentName?) {
-            // Al perder el servicio, el próximo comando debe volver a enlazarlo.
-            remote = null
-            bindRequested = false
-            connected = CountDownLatch(1)
-        }
-    }
+    override val descriptor: String = DhizukuPolicyService.DESCRIPTOR
+    override val unavailableMessage: String = "Dhizuku no disponible"
 
     private val args = DhizukuUserServiceArgs(
         ComponentName(appContext, DhizukuPolicyService::class.java)
     )
 
-    /** Ejecuta [command] y espera el resultado. Bloqueante: usar desde un hilo de fondo. */
-    fun runCommand(command: String): ShellResult {
-        val binder = runCatching { ensureService() }.getOrNull()
-            ?: return ShellResult(false, "Dhizuku no disponible")
+    override fun bindService(connection: ServiceConnection): Boolean =
+        Dhizuku.bindUserService(args, connection)
 
-        val data = Parcel.obtain()
-        val reply = Parcel.obtain()
-        return try {
-            data.writeInterfaceToken(DhizukuPolicyService.DESCRIPTOR)
-            data.writeString(command)
-            binder.transact(DhizukuPolicyService.TRANSACTION_RUN, data, reply, 0)
-            reply.readException()
+    override fun unbindService(connection: ServiceConnection) {
+        Dhizuku.unbindUserService(connection)
+    }
 
-            val raw = reply.readString().orEmpty()
-            val separator = raw.indexOf('\u0000')
-            val flag = if (separator >= 0) raw.substring(0, separator) else raw
-            val output = if (separator >= 0) raw.substring(separator + 1) else ""
-            ShellResult(flag == DhizukuPolicyService.OK, output)
-        } catch (e: Exception) {
-            ShellResult(false, e.message.orEmpty())
-        } finally {
-            data.recycle()
-            reply.recycle()
+    override fun runCommand(action: String, packageName: String): ShellResult {
+        val result = super.runCommand(action, packageName)
+        if (result.success) return result
+        return ShellResult(false, localizeError(result.output, packageName))
+    }
+
+    private fun localizeError(output: String, packageName: String): String {
+        if (output.isBlank()) return appContext.getString(R.string.service_unavailable)
+        return output.split(",").joinToString("\n") { token ->
+            val code = token.substringBefore(":")
+            when (code) {
+                "CALLER_NOT_ALLOWED" -> appContext.getString(R.string.service_caller_not_allowed)
+                "INVALID_PACKAGE" -> appContext.getString(R.string.service_invalid_package, packageName)
+                "NOT_DEVICE_OWNER" -> appContext.getString(R.string.dhizuku_not_device_owner_error)
+                "HIDE_FAILED" -> appContext.getString(R.string.dhizuku_hide_failed, packageName)
+                "UNHIDE_FAILED" -> appContext.getString(R.string.dhizuku_unhide_failed, packageName)
+                "SUSPEND_FAILED" -> appContext.getString(R.string.dhizuku_suspend_failed, packageName)
+                "UNSUSPEND_FAILED" -> appContext.getString(R.string.dhizuku_unsuspend_failed, packageName)
+                "SUSPEND_UNSUPPORTED_API" -> appContext.getString(R.string.suspend_unsupported_api)
+                "TIMEOUT" -> appContext.getString(R.string.service_timeout)
+                else -> token
+            }
         }
-    }
-
-    private fun ensureService(): IBinder? {
-        remote?.let { return it }
-        if (!bindRequested) {
-            connected = CountDownLatch(1)
-            if (!Dhizuku.bindUserService(args, connection)) return null
-            bindRequested = true
-        }
-        connected.await(TIMEOUT_SECONDS, TimeUnit.SECONDS)
-        return remote
-    }
-
-    fun close() {
-        if (!bindRequested) return
-        runCatching { Dhizuku.unbindUserService(connection) }
-        bindRequested = false
-        remote = null
-    }
-
-    private companion object {
-        const val TIMEOUT_SECONDS = 15L
     }
 }

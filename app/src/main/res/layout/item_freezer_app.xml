@@ -38,6 +38,7 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
+            android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="12sp"
             tools:text="com.rosan.dhizuku" />
     </LinearLayout>
@@ -49,6 +50,15 @@
         android:layout_marginStart="12dp"
         android:textSize="12sp"
         android:textStyle="bold"
-        tools:text="Running" />
+        tools:text="Detenida" />
+
+    <com.google.android.material.button.MaterialIconButton
+        android:id="@+id/freezeToggleButton"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginStart="8dp"
+        android:contentDescription="@string/freeze_app"
+        android:src="@drawable/ic_freezer"
+        tools:contentDescription="Congelar Dhizuku" />
 
 </LinearLayout>

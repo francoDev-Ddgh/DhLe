@@ -10,12 +10,20 @@
 # las interfaces AIDL para que R8 no rompa el marshalling.
 -keep class com.rosan.dhizuku.aidl.** { *; }
 
-# Shizuku instancia esta clase por reflexión dentro de su proceso (UserService).
+# Los UserService se instancian por reflexión dentro de otro proceso y se los
+# invoca por Binder: se conservan clase, constructor y todos sus miembros
+# (onTransact, getInterfaceDescriptor y las acciones concretas). Sin esto el
+# APK release compila pero el servicio no aparece en tiempo de ejecución.
 -keep class com.dhle.github.ShizukuShellService {
     public <init>();
+    *;
 }
 
-# Dhizuku instancia esta clase por reflexión dentro de su proceso (UserService).
 -keep class com.dhle.github.DhizukuPolicyService {
     public <init>(android.content.Context);
+    *;
 }
+
+# La clase base compartida también se conserva entera: las subclases la usan
+# desde el proceso servidor y R8 no debe renombrar sus métodos de protocolo.
+-keep class com.dhle.github.StructuredUserService { *; }
