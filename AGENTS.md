@@ -6,7 +6,7 @@
 - Package `com.dhle.github`, `minSdk 26`, compile/target 36, Java 17.
 
 ## Build y verificación
-- Comando de CI: `./gradlew lintRelease testReleaseUnitTest assembleRelease` (requiere JDK 17 + Android SDK 36). Local también sirve `assembleDebug` para iterar rápido.
+- Comando de CI: `./gradlew lintRelease testDebugUnitTest assembleRelease` (requiere JDK 17 + Android SDK 36). Local también sirve `assembleDebug` para iterar rápido.
 - `.github/workflows/build.yml` corre en push a `main` y en PRs, aplica R8 (minify + shrink) y sube el APK como artefacto `DhLe-release`. Es la única vía de distribución del proyecto.
 - El release se firma a propósito con la clave de **debug** (`app/build.gradle.kts`) para poder instalarlo con `adb install`. No es un release público.
 - Las dependencias se declaran en `gradle/libs.versions.toml` (version catalog), no directo en `app/build.gradle.kts`.

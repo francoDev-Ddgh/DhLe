@@ -40,7 +40,7 @@ jobs:
       # platform android-36 y build-tools 36.0.0. No se instala el paquete "tools":
       # ya no existe; su reemplazo es cmdline-tools.
       - name: Lint and unit tests
-        run: ./gradlew lintRelease testReleaseUnitTest --stacktrace
+        run: ./gradlew lintRelease testDebugUnitTest --stacktrace
 
       - name: Build release with R8
         run: ./gradlew assembleRelease --stacktrace
