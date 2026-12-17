@@ -12,25 +12,40 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
     private var _binding: FragmentSettingsBinding? = null
     private val binding get() = _binding!!
 
+    private var suppressWorkModeListener = false
+
     private val viewModel: SettingsViewModel
         get() = ViewModelProvider(requireActivity())[SettingsViewModel::class.java]
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _binding = FragmentSettingsBinding.bind(view)
-        binding.workModeInput.setOnItemClickListener { _, _, position, _ ->
-            viewModel.workMode = SettingsViewModel.WorkMode.values()[position]
-            // MainActivity revalida el privilegio del nuevo modo.
-            (requireActivity() as MainActivity).onWorkModeChanged()
-            renderOperationOptions()
-            renderBatchOptions()
+
+        binding.workModeToggle.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (!isChecked || suppressWorkModeListener) return@addOnButtonCheckedListener
+            val mode = when (checkedId) {
+                R.id.workModeShizukuButton -> SettingsViewModel.WorkMode.SHIZUKU
+                R.id.workModeDhizukuButton -> SettingsViewModel.WorkMode.DHIZUKU
+                else -> return@addOnButtonCheckedListener
+            }
+            if (viewModel.workMode != mode) {
+                viewModel.workMode = mode
+                // MainActivity revalida el privilegio del nuevo modo.
+                (requireActivity() as MainActivity).onWorkModeChanged()
+                renderOperationOptions()
+                renderBatchOptions()
+                binding.workModeHelperText.text = workModeHelper(mode)
+            }
         }
 
         binding.customBatchInput.setText(viewModel.customBatch.toString())
         binding.customBatchInput.doAfterTextChanged { editable ->
             val value = editable?.toString()?.toIntOrNull()
-            if (value != null && value > 0) {
+            if (value != null && value in 1..999) {
                 viewModel.customBatch = value
+                binding.customBatchLayout.error = null
                 binding.batchLayout.helperText = batchHelper()
+            } else {
+                binding.customBatchLayout.error = getString(R.string.batch_custom_invalid)
             }
         }
     }
@@ -51,14 +66,24 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
 
     private fun renderWorkMode() {
         val vm = viewModel
-        val options = resources.getStringArray(R.array.work_mode_options)
-        binding.workModeInput.setText(options[vm.workMode.ordinal], false)
-        binding.workModeLayout.helperText = workModeHelper(vm.workMode)
+        suppressWorkModeListener = true
+        try {
+            binding.workModeToggle.check(
+                when (vm.workMode) {
+                    SettingsViewModel.WorkMode.SHIZUKU -> R.id.workModeShizukuButton
+                    SettingsViewModel.WorkMode.DHIZUKU -> R.id.workModeDhizukuButton
+                }
+            )
+        } finally {
+            suppressWorkModeListener = false
+        }
+        binding.workModeHelperText.text = workModeHelper(vm.workMode)
     }
 
     /**
      * Arma el desplegable de operación según el modo de trabajo:
      * Shizuku -> Suspend/Disable; Dhizuku -> Hide/Suspend.
+     * La lista sale del ViewModel, que ya garantiza que la operación activa es válida.
      */
     private fun renderOperationOptions() {
         val vm = viewModel
@@ -72,20 +97,10 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         }
     }
 
-    private fun operationLabel(operation: SettingsViewModel.Operation): String =
-        getString(
-            when (operation) {
-                SettingsViewModel.Operation.HIDE -> R.string.operation_hide
-                SettingsViewModel.Operation.SUSPEND -> R.string.operation_suspend
-                SettingsViewModel.Operation.DISABLE -> R.string.operation_disable
-            }
-        )
-
     /** Tandas disponibles: 1/2/3/Personalizado y, con Shizuku, "Todas a la vez". */
     private fun renderBatchOptions() {
         val vm = viewModel
         val options = vm.batchOptionsFor(vm.workMode)
-        if (vm.batch !in options) vm.batch = options.first()
 
         binding.batchInput.setSimpleItems(options.map(::batchLabel).toTypedArray())
         binding.batchInput.setText(batchLabel(vm.batch), false)
@@ -100,6 +115,15 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
             binding.batchLayout.helperText = batchHelper()
         }
     }
+
+    private fun operationLabel(operation: SettingsViewModel.Operation): String =
+        getString(
+            when (operation) {
+                SettingsViewModel.Operation.HIDE -> R.string.operation_hide
+                SettingsViewModel.Operation.SUSPEND -> R.string.operation_suspend
+                SettingsViewModel.Operation.DISABLE -> R.string.operation_disable
+            }
+        )
 
     private fun batchLabel(batch: SettingsViewModel.BatchSize): String =
         getString(

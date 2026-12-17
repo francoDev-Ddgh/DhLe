@@ -4,6 +4,7 @@ import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.drawable.Drawable
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.DiffUtil
@@ -16,6 +17,19 @@ data class FreezerRow(val app: AppEntry, val frozen: Boolean)
 
 class FreezerAdapter : ListAdapter<FreezerRow, FreezerAdapter.ViewHolder>(Diff) {
 
+    /** Congela/descongela una sola fila (botón al final de la tarjeta). */
+    var onToggleFrozen: ((FreezerRow) -> Unit)? = null
+
+    /** false durante una operación en lote: las acciones individuales se deshabilitan. */
+    var actionsEnabled: Boolean = true
+        private set
+
+    fun setActionsEnabled(enabled: Boolean) {
+        if (actionsEnabled == enabled) return
+        actionsEnabled = enabled
+        if (itemCount > 0) notifyItemRangeChanged(0, itemCount)
+    }
+
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
         val binding = ItemFreezerAppBinding.inflate(LayoutInflater.from(parent.context), parent, false)
         return ViewHolder(binding)
@@ -25,7 +39,7 @@ class FreezerAdapter : ListAdapter<FreezerRow, FreezerAdapter.ViewHolder>(Diff) 
         holder.bind(getItem(position))
     }
 
-    class ViewHolder(private val binding: ItemFreezerAppBinding) :
+    inner class ViewHolder(private val binding: ItemFreezerAppBinding) :
         RecyclerView.ViewHolder(binding.root) {
 
         fun bind(row: FreezerRow) {
@@ -42,6 +56,18 @@ class FreezerAdapter : ListAdapter<FreezerRow, FreezerAdapter.ViewHolder>(Diff) 
                     if (row.frozen) R.color.status_stopped else R.color.status_running
                 )
             )
+
+            binding.freezeToggleButton.setImageResource(
+                if (row.frozen) R.drawable.ic_unfreeze else R.drawable.ic_freezer
+            )
+            binding.freezeToggleButton.contentDescription = context.getString(
+                if (row.frozen) R.string.unfreeze_app else R.string.freeze_app,
+                row.app.label
+            )
+            binding.freezeToggleButton.isEnabled = actionsEnabled
+            binding.freezeToggleButton.visibility =
+                if (actionsEnabled) View.VISIBLE else View.INVISIBLE
+            binding.freezeToggleButton.setOnClickListener { onToggleFrozen?.invoke(row) }
         }
 
         /**
@@ -71,6 +97,6 @@ class FreezerAdapter : ListAdapter<FreezerRow, FreezerAdapter.ViewHolder>(Diff) 
             oldItem.app.packageName == newItem.app.packageName
 
         override fun areContentsTheSame(oldItem: FreezerRow, newItem: FreezerRow): Boolean =
-            oldItem == newItem
+            oldItem.frozen == newItem.frozen && oldItem.app.hasSameContent(newItem.app)
     }
 }

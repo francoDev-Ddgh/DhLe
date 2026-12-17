@@ -1,53 +1,130 @@
 package com.dhle.github
 
 import android.os.Binder
-import android.os.Parcel
+import android.os.Process
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 
 /**
- * UserService de Shizuku: se ejecuta dentro del proceso de Shizuku, con su
- * mismo UID (shell o root). Solo corre comandos de shell y devuelve el resultado.
+ * UserService de Shizuku: se ejecuta dentro de su proceso, con su mismo UID
+ * (shell o root). Solo acepta acciones estructuradas sobre un paquete ya
+ * validado por la clase base, y las traduce a invocaciones concretas de `pm`
+ * (array de argumentos, sin `sh -c`): nada de texto de shell libre.
  *
- * Shizuku la instancia por reflexión, por eso tiene constructor sin argumentos
- * y se conserva con reglas de R8.
+ * Acciones: `suspend`, `unsuspend`, `disable`, `enable`, `restore`
+ * (unsuspend + enable) y `status` (`disabled=...;suspended=...`).
+ *
+ * Shizuku la instancia por reflexión, por eso el constructor sin argumentos
+ * y las reglas de R8.
  */
-class ShizukuShellService : Binder() {
-    override fun getInterfaceDescriptor(): String = DESCRIPTOR
+class ShizukuShellService : StructuredUserService() {
 
-    override fun onTransact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
-        // Transacción reservada que usa el servidor de Shizuku para destruir el UserService.
-        if (code == TRANSACTION_DESTROY) {
-            reply?.writeNoException()
-            return true
-        }
-        if (code != TRANSACTION_RUN) return super.onTransact(code, data, reply, flags)
+    override val descriptor: String = DESCRIPTOR
+    override val reservedTransactions: Set<Int> = setOf(TRANSACTION_DESTROY)
 
-        data.enforceInterface(DESCRIPTOR)
-        val command = data.readString().orEmpty()
-        val result = runCommand(command)
-        reply?.apply {
-            writeNoException()
-            writeString(result)
-        }
-        return true
+    /**
+     * El proceso de Shizuku no nos da un Context de DhLe para resolver el
+     * paquete llamante, así que la barrera acá es: nunca el propio proceso de
+     * Shizuku y solo llamantes que sean apps (UID >= FIRST_APPLICATION_UID),
+     * sumado a la allowlist de acciones + validación de paquete de la clase
+     * base. (Resolver el paquete exacto exigiría APIs ocultas: no vale la pena.)
+     */
+    override fun isCallerAllowed(): Boolean {
+        val callingUid = Binder.getCallingUid()
+        return callingUid != Process.myUid() &&
+            callingUid >= Process.FIRST_APPLICATION_UID
     }
 
-    private fun runCommand(command: String): String = try {
-        val process = Runtime.getRuntime().exec(arrayOf("sh", "-c", command))
-        val stdout = process.inputStream.bufferedReader().readText()
-        val stderr = process.errorStream.bufferedReader().readText()
-        val exitCode = process.waitFor()
-        if (exitCode == 0) "$OK\u0000$stdout" else "$ERROR\u0000${stderr.ifBlank { stdout }}"
-    } catch (e: Exception) {
-        "$ERROR\u0000${e.message.orEmpty()}"
+    override fun execute(action: String, pkg: String): String = when (action) {
+        ACTION_SUSPEND -> runPm(listOf("pm", "suspend", pkg))
+        ACTION_UNSUSPEND -> runPm(listOf("pm", "unsuspend", pkg))
+        ACTION_DISABLE -> runPm(listOf("pm", "disable-user", pkg))
+        ACTION_ENABLE -> runPm(listOf("pm", "enable", pkg))
+        ACTION_RESTORE -> restore(pkg)
+        ACTION_STATUS -> status(pkg)
+        else -> error("UNKNOWN_ACTION:$action")
     }
+
+    private fun restore(pkg: String): String {
+        val failures = mutableListOf<String>()
+        val unsuspended = runProcess(listOf("pm", "unsuspend", pkg))
+        if (!unsuspended.success) {
+            failures += unsuspended.output.ifBlank { "UNSUSPEND_FAILED" }
+        }
+        val enabled = runProcess(listOf("pm", "enable", pkg))
+        if (!enabled.success) {
+            failures += enabled.output.ifBlank { "ENABLE_FAILED" }
+        }
+        return if (failures.isEmpty()) ok() else error(failures.joinToString("\n").truncate())
+    }
+
+    private fun status(pkg: String): String {
+        val disabledList = runProcess(listOf("pm", "list", "packages", "-d"))
+        if (!disabledList.success) {
+            return error(disabledList.output.ifBlank { "PM_FAILED" }.truncate())
+        }
+        val disabled = disabledList.output.lineSequence().any { line ->
+            line.trim().removePrefix("package:") == pkg
+        }
+        val suspended = if (disabled) {
+            false
+        } else {
+            val dump = runProcess(listOf("dumpsys", "package", pkg))
+            dump.success && dump.output.contains("suspended=true")
+        }
+        return ok("disabled=$disabled;suspended=$suspended")
+    }
+
+    private fun runPm(args: List<String>): String {
+        val result = runProcess(args)
+        return if (result.success) {
+            ok(result.output.trim().truncate())
+        } else {
+            error(result.output.trim().ifBlank { "PM_FAILED" }.truncate())
+        }
+    }
+
+    private data class ProcessResult(val success: Boolean, val output: String)
+
+    /**
+     * Ejecuta un proceso con timeout. stdout+stderr van juntos a un hilo
+     * lector separado (leer un stream hasta el final antes que el otro puede
+     * deadlockear cuando se llena el pipe), y la salida se acota antes de
+     * devolverla por Binder.
+     */
+    private fun runProcess(args: List<String>): ProcessResult {
+        val process = try {
+            ProcessBuilder(args).redirectErrorStream(true).start()
+        } catch (e: Exception) {
+            return ProcessResult(false, e.message.orEmpty())
+        }
+
+        val captured = AtomicReference("")
+        val reader = Thread({
+            captured.set(
+                runCatching { process.inputStream.bufferedReader().use { it.readText() } }
+                    .getOrDefault("")
+            )
+        }, "dhle-shizuku-pm")
+        reader.start()
+
+        val finished = process.waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        if (!finished) {
+            process.destroyForcibly()
+            reader.join(1_000)
+            return ProcessResult(false, "TIMEOUT")
+        }
+        reader.join(1_000)
+        return ProcessResult(process.exitValue() == 0, captured.get().truncate())
+    }
+
+    private fun String.truncate(): String =
+        if (length <= MAX_OUTPUT_CHARS) this else substring(0, MAX_OUTPUT_CHARS)
 
     companion object {
         const val DESCRIPTOR = "com.dhle.github.IShizukuShell"
-        const val TRANSACTION_RUN = android.os.IBinder.FIRST_CALL_TRANSACTION
-
-        /** Código de "destroy" definido por el servidor de Shizuku. */
         const val TRANSACTION_DESTROY = 16777114
-        const val OK = "OK"
-        const val ERROR = "ERR"
+        private const val TIMEOUT_SECONDS = 15L
+        private const val MAX_OUTPUT_CHARS = 8_192
     }
 }

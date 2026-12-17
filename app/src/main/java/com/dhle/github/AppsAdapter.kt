@@ -1,6 +1,7 @@
 package com.dhle.github
 
 import android.content.res.ColorStateList
+import android.os.Build
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -20,7 +21,7 @@ class AppsAdapter : ListAdapter<AppEntry, AppsAdapter.ViewHolder>(Diff) {
     fun setSelectionMode(enabled: Boolean, checked: Set<String>) {
         selectionMode = enabled
         checkedPackages = checked
-        notifyDataSetChanged()
+        if (itemCount > 0) notifyItemRangeChanged(0, itemCount)
     }
 
     fun updateChecked(checked: Set<String>) {
@@ -60,9 +61,21 @@ class AppsAdapter : ListAdapter<AppEntry, AppsAdapter.ViewHolder>(Diff) {
                 )
             )
 
+            val checked = app.packageName in checkedPackages
             binding.appCheck.visibility = if (selectionMode) View.VISIBLE else View.GONE
             binding.appType.visibility = if (selectionMode) View.GONE else View.VISIBLE
-            binding.appCheck.isChecked = app.packageName in checkedPackages
+            binding.appCheck.isChecked = checked
+
+            // TalkBack: la fila táctil tiene que anunciar si está seleccionada.
+            val stateText = context.getString(
+                if (checked) R.string.app_selected else R.string.app_not_selected
+            )
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                binding.root.stateDescription = if (selectionMode) stateText else null
+            } else if (selectionMode) {
+                binding.root.contentDescription =
+                    context.getString(R.string.app_row_selected, app.label, stateText)
+            }
 
             binding.root.setOnClickListener(
                 if (selectionMode) View.OnClickListener { onToggleSelection?.invoke(app) } else null
@@ -75,6 +88,6 @@ class AppsAdapter : ListAdapter<AppEntry, AppsAdapter.ViewHolder>(Diff) {
             oldItem.packageName == newItem.packageName
 
         override fun areContentsTheSame(oldItem: AppEntry, newItem: AppEntry): Boolean =
-            oldItem == newItem
+            oldItem.hasSameContent(newItem)
     }
 }

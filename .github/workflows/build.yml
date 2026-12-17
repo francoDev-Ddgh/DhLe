@@ -6,34 +6,57 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Este workflow es la única vía de distribución del APK (proyecto personal,
+# sin releases). Las acciones van pinneadas por SHA; Dependabot las actualiza.
+
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: "17"
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v6
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
 
       # El runner ubuntu-latest ya trae Android SDK (ANDROID_HOME), cmdline-tools,
       # platform android-36 y build-tools 36.0.0. No se instala el paquete "tools":
       # ya no existe; su reemplazo es cmdline-tools.
+      - name: Lint and unit tests
+        run: ./gradlew lintRelease testDebugUnitTest --stacktrace
+
+      - name: Upload lint report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: lint-report
+          path: |
+            app/build/reports/lint-results-release.sarif
+            app/build/reports/lint-results-release.html
+          if-no-files-found: ignore
+
       - name: Build release with R8
         run: ./gradlew assembleRelease --stacktrace
 
       - name: Upload signed APK
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: DhLe-release
           path: app/build/outputs/apk/release/*.apk
