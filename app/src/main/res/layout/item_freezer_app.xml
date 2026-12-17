@@ -52,11 +52,12 @@
         android:textStyle="bold"
         tools:text="Detenida" />
 
-    <com.google.android.material.button.MaterialIconButton
+    <androidx.appcompat.widget.AppCompatImageButton
         android:id="@+id/freezeToggleButton"
         android:layout_width="48dp"
         android:layout_height="48dp"
         android:layout_marginStart="8dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="@string/freeze_app"
         android:src="@drawable/ic_freezer"
         tools:contentDescription="Congelar Dhizuku" />
